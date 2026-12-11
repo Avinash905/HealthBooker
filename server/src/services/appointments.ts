@@ -1,6 +1,13 @@
 import { ACTIVE_STATUSES, istDateKey, type AppointmentDto, type Role } from '@healthbooker/shared';
 import { badRequest, conflict, isDuplicateKeyError, notFound } from '../errors';
-import { Appointment, DoctorProfile, Review, type AppointmentDoc, type ObjectId, type UserDoc } from '../models';
+import {
+  Appointment,
+  DoctorProfile,
+  Review,
+  type AppointmentDoc,
+  type ObjectId,
+  type UserDoc,
+} from '../models';
 import { APPOINTMENT_POPULATE, toAppointment, type AppointmentWithRefs } from './serializers';
 import { busyTimes, generateSlots, isBookableDate, type Schedule } from './slots';
 

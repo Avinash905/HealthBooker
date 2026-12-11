@@ -158,7 +158,9 @@ export const availabilitySchema = z.object({
       const sorted = [...ranges].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
       return sorted.every((r, i) => i === 0 || sorted[i - 1].day !== r.day || sorted[i - 1].end <= r.start);
     }, 'Time ranges on the same day must not overlap'),
-  slotMinutes: z.number().refine((n) => (SLOT_LENGTHS as readonly number[]).includes(n), 'Pick a slot length'),
+  slotMinutes: z
+    .number()
+    .refine((n) => (SLOT_LENGTHS as readonly number[]).includes(n), 'Pick a slot length'),
   daysOff: z.array(dateKeySchema).max(120),
 });
 export type AvailabilityInput = z.infer<typeof availabilitySchema>;

@@ -65,8 +65,16 @@ export async function createSpecialty(name = 'Cardiology') {
 
 const ALL_DAY = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, start: '00:00', end: '23:30' }));
 
-export async function createDoctor(profile: Record<string, unknown> = {}, user: Record<string, unknown> = {}) {
-  const account = await createUser({ role: 'doctor', firstName: 'Asha', lastName: `Doc${counter + 1}`, ...user });
+export async function createDoctor(
+  profile: Record<string, unknown> = {},
+  user: Record<string, unknown> = {},
+) {
+  const account = await createUser({
+    role: 'doctor',
+    firstName: 'Asha',
+    lastName: `Doc${counter + 1}`,
+    ...user,
+  });
   const specialty = await createSpecialty();
   const doctor = await DoctorProfile.create({
     user: account._id,

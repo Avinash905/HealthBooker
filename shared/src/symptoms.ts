@@ -24,7 +24,11 @@ export const BODY_AREAS: BodyArea[] = [
     symptoms: [
       { id: 'fever', label: 'Fever or chills', specialties: ['general-physician'] },
       { id: 'tired', label: 'Tired all the time', specialties: ['general-physician'] },
-      { id: 'weight', label: 'Unexplained weight change', specialties: ['general-physician', 'gastroenterology'] },
+      {
+        id: 'weight',
+        label: 'Unexplained weight change',
+        specialties: ['general-physician', 'gastroenterology'],
+      },
       { id: 'cold', label: 'Cold, cough or flu', specialties: ['general-physician', 'ent'] },
     ],
   },
@@ -78,7 +82,11 @@ export const BODY_AREAS: BodyArea[] = [
     symptoms: [
       { id: 'chest-pain', label: 'Chest pain or pressure', specialties: ['cardiology'], urgent: true },
       { id: 'palpitations', label: 'Racing or irregular heartbeat', specialties: ['cardiology'] },
-      { id: 'breath', label: 'Short of breath on mild effort', specialties: ['cardiology', 'general-physician'] },
+      {
+        id: 'breath',
+        label: 'Short of breath on mild effort',
+        specialties: ['cardiology', 'general-physician'],
+      },
       { id: 'bp', label: 'High blood pressure', specialties: ['cardiology', 'general-physician'] },
     ],
   },
@@ -87,8 +95,16 @@ export const BODY_AREAS: BodyArea[] = [
     label: 'Stomach and digestion',
     symptoms: [
       { id: 'acidity', label: 'Acidity or heartburn', specialties: ['gastroenterology'] },
-      { id: 'stomach-pain', label: 'Stomach pain or bloating', specialties: ['gastroenterology', 'general-physician'] },
-      { id: 'bowel', label: 'Constipation or loose motions', specialties: ['gastroenterology', 'general-physician'] },
+      {
+        id: 'stomach-pain',
+        label: 'Stomach pain or bloating',
+        specialties: ['gastroenterology', 'general-physician'],
+      },
+      {
+        id: 'bowel',
+        label: 'Constipation or loose motions',
+        specialties: ['gastroenterology', 'general-physician'],
+      },
     ],
   },
   {

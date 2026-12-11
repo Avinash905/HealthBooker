@@ -1,0 +1,12 @@
+{
+  "name": "HealthBooker",
+  "short_name": "HealthBooker",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "theme_color": "#0F766E",
+  "background_color": "#F8FAF9",
+  "start_url": "/",
+  "display": "browser"
+}

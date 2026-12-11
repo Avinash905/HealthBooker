@@ -17,7 +17,12 @@ describe('verifyGoogleToken', () => {
     );
     const profile = await verifyGoogleToken('token');
     expect(verifyIdToken).toHaveBeenCalledWith({ idToken: 'token', audience: process.env.GOOGLE_CLIENT_ID });
-    expect(profile).toMatchObject({ googleId: '1', email: 'a@example.com', firstName: 'Asha', lastName: 'Rao' });
+    expect(profile).toMatchObject({
+      googleId: '1',
+      email: 'a@example.com',
+      firstName: 'Asha',
+      lastName: 'Rao',
+    });
   });
 
   it('rejects an unverified email', async () => {

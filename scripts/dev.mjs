@@ -2,7 +2,12 @@
 import { spawn } from 'node:child_process';
 
 const processes = ['server', 'client'].map((workspace) =>
-  spawn(`npm run dev -w ${workspace}`, { stdio: 'inherit', shell: true }),
+  spawn(`npm run dev -w ${workspace}`, {
+    stdio: 'inherit',
+    shell: true,
+    // Rate limits only get in the way of local development.
+    env: { ...process.env, RATE_LIMIT_DISABLED: process.env.RATE_LIMIT_DISABLED ?? 'true' },
+  }),
 );
 
 const stop = (code = 0) => {

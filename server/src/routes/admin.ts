@@ -115,33 +115,43 @@ export function adminRouter() {
   router.get('/stats', async (_req, res) => {
     const today = istDateKey();
     const since = addDaysToKey(today, -29);
-    const [users, doctors, appointments, pendingApplications, unreadMessages, recent, byStatus, bySpecialty, signups, ratings] =
-      await Promise.all([
-        User.countDocuments(),
-        DoctorProfile.countDocuments({ approvalStatus: 'approved' }),
-        Appointment.countDocuments(),
-        DoctorProfile.countDocuments({ approvalStatus: 'pending' }),
-        ContactMessage.countDocuments({ read: false }),
-        Appointment.find({ createdAt: { $gte: fromIst(since) } })
-          .select('createdAt')
-          .lean(),
-        Appointment.aggregate<{ _id: AppointmentStatus; count: number }>([
-          { $group: { _id: '$status', count: { $sum: 1 } } },
-        ]),
-        Appointment.aggregate<{ _id: string; count: number }>([
-          { $lookup: { from: 'doctorprofiles', localField: 'doctor', foreignField: '_id', as: 'd' } },
-          { $unwind: '$d' },
-          { $lookup: { from: 'specialties', localField: 'd.specialty', foreignField: '_id', as: 's' } },
-          { $unwind: '$s' },
-          { $group: { _id: '$s.name', count: { $sum: 1 } } },
-          { $sort: { count: -1, _id: 1 } },
-        ]),
-        User.find().sort({ createdAt: -1 }).limit(6).lean(),
-        Review.aggregate<{ avg: number }>([
-          { $match: { hidden: false } },
-          { $group: { _id: null, avg: { $avg: '$rating' } } },
-        ]),
-      ]);
+    const [
+      users,
+      doctors,
+      appointments,
+      pendingApplications,
+      unreadMessages,
+      recent,
+      byStatus,
+      bySpecialty,
+      signups,
+      ratings,
+    ] = await Promise.all([
+      User.countDocuments(),
+      DoctorProfile.countDocuments({ approvalStatus: 'approved' }),
+      Appointment.countDocuments(),
+      DoctorProfile.countDocuments({ approvalStatus: 'pending' }),
+      ContactMessage.countDocuments({ read: false }),
+      Appointment.find({ createdAt: { $gte: fromIst(since) } })
+        .select('createdAt')
+        .lean(),
+      Appointment.aggregate<{ _id: AppointmentStatus; count: number }>([
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ]),
+      Appointment.aggregate<{ _id: string; count: number }>([
+        { $lookup: { from: 'doctorprofiles', localField: 'doctor', foreignField: '_id', as: 'd' } },
+        { $unwind: '$d' },
+        { $lookup: { from: 'specialties', localField: 'd.specialty', foreignField: '_id', as: 's' } },
+        { $unwind: '$s' },
+        { $group: { _id: '$s.name', count: { $sum: 1 } } },
+        { $sort: { count: -1, _id: 1 } },
+      ]),
+      User.find().sort({ createdAt: -1 }).limit(6).lean(),
+      Review.aggregate<{ avg: number }>([
+        { $match: { hidden: false } },
+        { $group: { _id: null, avg: { $avg: '$rating' } } },
+      ]),
+    ]);
 
     const perDay = new Map<string, number>();
     for (const a of recent) {
@@ -198,7 +208,10 @@ export function adminRouter() {
       User.find(filter).sort({ createdAt: -1, _id: 1 }).skip(skip).limit(size).lean(),
       User.countDocuments(filter),
     ]);
-    const counts = await countBy('patient', users.map((u) => u._id));
+    const counts = await countBy(
+      'patient',
+      users.map((u) => u._id),
+    );
     const items: AdminUserDto[] = users.map((u) => ({
       id: String(u._id),
       name: fullName(u),
@@ -251,7 +264,11 @@ export function adminRouter() {
         await cancelUpcoming({ patient: target._id }, 'The account was suspended.');
         if (profile) await cancelUpcoming({ doctor: profile._id }, 'The doctor is no longer available.');
       }
-      await audit(actor, 'user.status', `${input.status === 'suspended' ? 'Suspended' : 'Reactivated'} ${name}`);
+      await audit(
+        actor,
+        'user.status',
+        `${input.status === 'suspended' ? 'Suspended' : 'Reactivated'} ${name}`,
+      );
     }
 
     await target.save();
@@ -297,7 +314,10 @@ export function adminRouter() {
         >(),
       DoctorProfile.countDocuments(filter),
     ]);
-    const counts = await countBy('doctor', doctors.map((d) => d._id));
+    const counts = await countBy(
+      'doctor',
+      doctors.map((d) => d._id),
+    );
     const items: AdminDoctorDto[] = doctors.map((d) => ({
       id: String(d._id),
       slug: d.slug,
@@ -320,13 +340,18 @@ export function adminRouter() {
     const actor = currentUser(req);
     const input = parse(adminDoctorUpdateSchema, req.body);
     const profile = await DoctorProfile.findById(idParam(req));
-    if (!profile || !['approved', 'suspended'].includes(profile.approvalStatus)) throw notFound('That doctor');
+    if (!profile || !['approved', 'suspended'].includes(profile.approvalStatus))
+      throw notFound('That doctor');
     const user = await User.findById(profile.user);
     assertDemoSafe(actor, user);
 
     if (input.featured !== undefined && input.featured !== profile.featured) {
       profile.featured = input.featured;
-      await audit(actor, 'doctor.feature', `${input.featured ? 'Featured' : 'Unfeatured'} Dr. ${profile.name}`);
+      await audit(
+        actor,
+        'doctor.feature',
+        `${input.featured ? 'Featured' : 'Unfeatured'} Dr. ${profile.name}`,
+      );
     }
     if (input.approvalStatus && input.approvalStatus !== profile.approvalStatus) {
       if (user?.isDemo) throw forbidden('The shared demo accounts are protected.', 'DEMO_LOCKED');

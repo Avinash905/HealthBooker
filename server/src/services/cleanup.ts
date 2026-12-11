@@ -1,6 +1,14 @@
 /** Deleting an account or doctor profile must leave nothing pointing at it. */
 import { ACTIVE_STATUSES } from '@healthbooker/shared';
-import { Appointment, DoctorProfile, Notification, Review, User, type ObjectId, type UserDoc } from '../models';
+import {
+  Appointment,
+  DoctorProfile,
+  Notification,
+  Review,
+  User,
+  type ObjectId,
+  type UserDoc,
+} from '../models';
 import { formatWhen, notify, recomputeRating } from './common';
 import { fullName } from './serializers';
 

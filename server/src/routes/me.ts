@@ -15,7 +15,13 @@ import { currentUser, idParam, requireAuth } from '../middleware';
 import { Appointment, DoctorProfile, User, type UserDoc } from '../models';
 import { toAppointmentDtos } from '../services/appointments';
 import { deleteUserAccount } from '../services/cleanup';
-import { DOCTOR_POPULATE, fullName, toDoctorCard, toSessionUser, type DoctorWithRefs } from '../services/serializers';
+import {
+  DOCTOR_POPULATE,
+  fullName,
+  toDoctorCard,
+  toSessionUser,
+  type DoctorWithRefs,
+} from '../services/serializers';
 import { nextFreeSlots } from '../services/slots';
 import { publicDoctorFilter } from './public';
 

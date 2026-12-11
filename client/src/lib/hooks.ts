@@ -1,0 +1,97 @@
+import type { PublicConfig, Role, SessionUser, SpecialtyDto } from '@healthbooker/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { api } from './api';
+
+export function useAuth() {
+  const query = useQuery({
+    queryKey: ['me'],
+    queryFn: async () => (await api.get<{ user: SessionUser | null }>('/auth/me')).user,
+    staleTime: 60_000,
+  });
+  return { user: query.data ?? null, isLoading: query.isPending, error: query.error, refetch: query.refetch };
+}
+
+export const homeFor = (role: Role) => (role === 'admin' ? '/admin' : '/app');
+
+/** Swaps the signed-in user and drops every cached response that belonged to the old one. */
+export function useSetUser() {
+  const client = useQueryClient();
+  return useCallback(
+    (user: SessionUser | null) => {
+      client.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' && q.queryKey[0] !== 'public' });
+      client.setQueryData(['me'], user);
+    },
+    [client],
+  );
+}
+
+export const useSpecialties = () =>
+  useQuery({
+    queryKey: ['public', 'specialties'],
+    queryFn: async () => (await api.get<{ items: SpecialtyDto[] }>('/specialties')).items,
+    staleTime: 5 * 60_000,
+  });
+
+export const useConfig = () =>
+  useQuery({
+    queryKey: ['public', 'config'],
+    queryFn: () => api.get<PublicConfig>('/config'),
+    staleTime: Infinity,
+  });
+
+/** A copy of `value` that only updates once typing pauses. */
+export function useDebounced<T>(value: T, delay = 300) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+}
+
+/** Re-renders every `ms` so time-based buttons (like "Join video visit") switch on by themselves. */
+export function useNow(ms = 30_000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(timer);
+  }, [ms]);
+  return now;
+}
+
+export function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false);
+  useEffect(() => {
+    const media = window.matchMedia?.(query);
+    if (!media) return;
+    const update = () => setMatches(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, [query]);
+  return matches;
+}
+
+/** Search, filters and page number kept in the address bar, so lists survive a refresh and the back button. */
+export function useListParams() {
+  const [params, setParams] = useSearchParams();
+  const set = useCallback(
+    (values: Record<string, string>) =>
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          for (const [key, value] of Object.entries(values)) {
+            if (value) next.set(key, value);
+            else next.delete(key);
+          }
+          if (!('page' in values)) next.delete('page');
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
+  return { params, set, page: Number(params.get('page')) || 1 };
+}

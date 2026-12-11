@@ -24,7 +24,15 @@ import {
   toAppointmentDtos,
   translateSlotError,
 } from '../services/appointments';
-import { audit, formatWhen, notify, pageParams, paginated, queryString, recomputeRating } from '../services/common';
+import {
+  audit,
+  formatWhen,
+  notify,
+  pageParams,
+  paginated,
+  queryString,
+  recomputeRating,
+} from '../services/common';
 import { assertDemoSafe } from '../services/guards';
 import { appointmentActions, fullName, publicPatientName } from '../services/serializers';
 
@@ -62,7 +70,9 @@ async function authorize(req: Request, action: keyof AppointmentActions) {
     throw everAllowed.includes(action) ? conflict(NOT_ALLOWED[action], 'NOT_ALLOWED') : forbidden();
   }
   if (loaded.viewer === 'admin') {
-    const patient = await User.findById(loaded.appointment.patient).select('firstName lastName seeded isDemo');
+    const patient = await User.findById(loaded.appointment.patient).select(
+      'firstName lastName seeded isDemo',
+    );
     assertDemoSafe(user, patient);
     await audit(
       user,
@@ -178,10 +188,18 @@ export function appointmentsRouter() {
 
     const when = formatWhen(appointment.start);
     const link = `/app/appointments/${appointment.id}`;
-    const common = { type: 'cancelled' as const, title: 'Appointment cancelled', link, appointment: appointment._id };
+    const common = {
+      type: 'cancelled' as const,
+      title: 'Appointment cancelled',
+      link,
+      appointment: appointment._id,
+    };
     if (viewer !== 'patient') {
       const by = viewer === 'doctor' ? `Dr. ${doctor?.name}` : 'An administrator';
-      await notify(appointment.patient, { ...common, body: `${by} cancelled your visit on ${when}: ${reason}` });
+      await notify(appointment.patient, {
+        ...common,
+        body: `${by} cancelled your visit on ${when}: ${reason}`,
+      });
     }
     if (viewer !== 'doctor' && doctor) {
       const patient = await User.findById(appointment.patient).select('firstName lastName').lean();

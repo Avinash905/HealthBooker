@@ -88,5 +88,7 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
   logger.error({ err: error, url: req.originalUrl }, 'Unhandled error');
   res
     .status(500)
-    .json({ error: { code: 'SERVER_ERROR', message: 'Something went wrong on our side. Please try again.' } });
+    .json({
+      error: { code: 'SERVER_ERROR', message: 'Something went wrong on our side. Please try again.' },
+    });
 };

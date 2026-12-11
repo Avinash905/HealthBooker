@@ -62,7 +62,13 @@ describe('role checks', () => {
   });
 
   it('requires sign-in for private routes', async () => {
-    for (const path of ['/appointments', '/notifications', '/me/dashboard', '/me/favorites', '/doctor-applications/mine']) {
+    for (const path of [
+      '/appointments',
+      '/notifications',
+      '/me/dashboard',
+      '/me/favorites',
+      '/doctor-applications/mine',
+    ]) {
       expect((await anonymous().get(`/api/v1${path}`)).status, path).toBe(401);
     }
   });
@@ -90,7 +96,12 @@ describe('role checks', () => {
 describe('private data', () => {
   it('never puts contact details or account ids in public doctor data', async () => {
     const { account, doctor } = await createDoctor();
-    for (const url of ['/api/v1/doctors', `/api/v1/doctors/${doctor.slug}`, '/api/v1/specialties', '/api/v1/stats/public']) {
+    for (const url of [
+      '/api/v1/doctors',
+      `/api/v1/doctors/${doctor.slug}`,
+      '/api/v1/specialties',
+      '/api/v1/stats/public',
+    ]) {
       const res = await anonymous().get(url);
       expect(res.status).toBe(200);
       const body = JSON.stringify(res.body);
@@ -118,7 +129,13 @@ describe('private data', () => {
     });
     expect(res.status).toBe(200);
     const saved = await User.findById(user._id);
-    expect(saved).toMatchObject({ firstName: 'New', role: 'patient', status: 'active', isDemo: false, email: user.email });
+    expect(saved).toMatchObject({
+      firstName: 'New',
+      role: 'patient',
+      status: 'active',
+      isDemo: false,
+      email: user.email,
+    });
   });
 });
 
@@ -129,12 +146,15 @@ describe('API basics', () => {
     expect(res.body.status).toBe('ok');
   });
 
-  it.each(['/api/nope', '/api/v1/nope', '/api/v1/doctors/x/y/z'])('returns a JSON 404 for %s', async (url) => {
-    const res = await anonymous().get(url);
-    expect(res.status).toBe(404);
-    expect(res.headers['content-type']).toContain('application/json');
-    expect(res.body.error.code).toBe('NOT_FOUND');
-  });
+  it.each(['/api/nope', '/api/v1/nope', '/api/v1/doctors/x/y/z'])(
+    'returns a JSON 404 for %s',
+    async (url) => {
+      const res = await anonymous().get(url);
+      expect(res.status).toBe(404);
+      expect(res.headers['content-type']).toContain('application/json');
+      expect(res.body.error.code).toBe('NOT_FOUND');
+    },
+  );
 
   it('sends security headers and only allows listed origins', async () => {
     const res = await anonymous().get('/api/v1/config').set('Origin', 'https://evil.example');
@@ -143,12 +163,17 @@ describe('API basics', () => {
   });
 
   it('answers a malformed body with a 400', async () => {
-    const res = await anonymous().post('/api/v1/contact').set('Content-Type', 'application/json').send('{oops');
+    const res = await anonymous()
+      .post('/api/v1/contact')
+      .set('Content-Type', 'application/json')
+      .send('{oops');
     expect(res.status).toBe(400);
   });
 
   it('protects the cron reset with its secret', async () => {
     expect((await anonymous().get('/api/v1/cron/reset-demo')).status).toBe(403);
-    expect((await anonymous().get('/api/v1/cron/reset-demo').set('Authorization', 'Bearer nope')).status).toBe(403);
+    expect(
+      (await anonymous().get('/api/v1/cron/reset-demo').set('Authorization', 'Bearer nope')).status,
+    ).toBe(403);
   });
 });

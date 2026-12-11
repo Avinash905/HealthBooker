@@ -156,7 +156,9 @@ describe('notes, calendar and payment', () => {
     const s = await setup(slotAt());
     const res = await s.asPatient.post(`${s.url}/payment`).send({ paymentStatus: 'paid_test' });
     expect(res.body.appointment.paymentStatus).toBe('paid_test');
-    expect((await s.asPatient.post(`${s.url}/payment`).send({ paymentStatus: 'paid_test' })).status).toBe(409);
+    expect((await s.asPatient.post(`${s.url}/payment`).send({ paymentStatus: 'paid_test' })).status).toBe(
+      409,
+    );
   });
 });
 

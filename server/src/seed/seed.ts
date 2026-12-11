@@ -117,11 +117,15 @@ export async function resetDemoData(now = new Date()) {
     const isDemo = i === 0;
     const city = isDemo ? 'Bengaluru' : CITIES[(i * 5 + Math.floor(i / 3)) % CITIES.length];
     const experience = isDemo ? 11 : faker.number.int({ min: 2, max: 30 });
-    const fee = isDemo ? 500 : Math.round(faker.number.int({ min: specialty.fee[0], max: specialty.fee[1] }) / 50) * 50;
+    const fee = isDemo
+      ? 500
+      : Math.round(faker.number.int({ min: specialty.fee[0], max: specialty.fee[1] }) / 50) * 50;
     const userId = addUser(`doctor:${i}`, {
       firstName: first,
       lastName: last,
-      email: isDemo ? DEMO_EMAILS.doctor : `${slugify(`${first} ${last}`).replace(/-/g, '.')}@doctors.example.com`,
+      email: isDemo
+        ? DEMO_EMAILS.doctor
+        : `${slugify(`${first} ${last}`).replace(/-/g, '.')}@doctors.example.com`,
       role: 'doctor',
       isDemo,
       gender,
@@ -133,9 +137,14 @@ export async function resetDemoData(now = new Date()) {
       ...new Set([
         'English',
         'Hindi',
-        { Bengaluru: 'Kannada', Hyderabad: 'Telugu', Mumbai: 'Marathi', Delhi: 'Punjabi', Chennai: 'Tamil', Pune: 'Marathi' }[
-          city
-        ],
+        {
+          Bengaluru: 'Kannada',
+          Hyderabad: 'Telugu',
+          Mumbai: 'Marathi',
+          Delhi: 'Punjabi',
+          Chennai: 'Tamil',
+          Pune: 'Marathi',
+        }[city],
         ...(chance(0.35) ? [pick(LANGUAGES)] : []),
       ]),
     ];
@@ -243,8 +252,20 @@ export async function resetDemoData(now = new Date()) {
     ['Faizan', 'Ali', 'dermatology', 'Hyderabad'],
     ['Madhuri', 'Patil', 'gynecology', 'Pune'],
     ['Kunal', 'Sen', 'orthopedics', 'Mumbai'],
-    ['Tara', 'Dsouza', 'psychiatry', 'Bengaluru', 'The registration number could not be verified. Please check it and apply again.'],
-    ['Mohan', 'Lal', 'general-physician', 'Delhi', 'Please add your medical degree to the qualifications and resubmit.'],
+    [
+      'Tara',
+      'Dsouza',
+      'psychiatry',
+      'Bengaluru',
+      'The registration number could not be verified. Please check it and apply again.',
+    ],
+    [
+      'Mohan',
+      'Lal',
+      'general-physician',
+      'Delhi',
+      'Please add your medical degree to the qualifications and resubmit.',
+    ],
   ];
   applicants.forEach(([first, last, slug, city, rejection], i) => {
     const specialty = SPECIALTIES.find((s) => s.slug === slug)!;
@@ -280,10 +301,7 @@ export async function resetDemoData(now = new Date()) {
 
   await User.insertMany(users, { timestamps: false });
   await DoctorProfile.insertMany(profiles);
-  await User.updateOne(
-    { _id: demoPatient._id },
-    { favorites: [0, 6, 12, 30].map((i) => doctors[i]._id) },
-  );
+  await User.updateOne({ _id: demoPatient._id }, { favorites: [0, 6, 12, 30].map((i) => doctors[i]._id) });
 
   // ---- Appointments ----
   const appointments: Record<string, unknown>[] = [];
@@ -325,11 +343,16 @@ export async function resetDemoData(now = new Date()) {
       mode,
       reason: options.reason ?? pick(doctor.specialty.reasons),
       status,
-      cancelReason: status === 'cancelled' ? pick(['Something came up at work', 'I am feeling better now', 'Travelling that day']) : '',
+      cancelReason:
+        status === 'cancelled'
+          ? pick(['Something came up at work', 'I am feeling better now', 'Travelling that day'])
+          : '',
       cancelledBy: status === 'cancelled' ? 'patient' : null,
       fee: doctor.fee,
       meetingUrl:
-        mode === 'video' && status === 'confirmed' ? `https://meet.jit.si/healthbooker-${randomBytes(12).toString('hex')}` : '',
+        mode === 'video' && status === 'confirmed'
+          ? `https://meet.jit.si/healthbooker-${randomBytes(12).toString('hex')}`
+          : '',
       paymentStatus: status === 'completed' || chance(0.3) ? 'paid_test' : 'pay_at_clinic',
       notes: withNotes ? doctor.specialty.advice : '',
       prescription: withNotes
@@ -350,7 +373,9 @@ export async function resetDemoData(now = new Date()) {
     if (status === 'completed' && (options.review ?? chance(0.9))) {
       const roll = faker.number.float();
       const rating = roll < 0.56 ? 5 : roll < 0.86 ? 4 : roll < 0.96 ? 3 : roll < 0.99 ? 2 : 1;
-      const written = new Date(Math.min(slot.end.getTime() + faker.number.int({ min: 2, max: 60 }) * HOUR, now.getTime()));
+      const written = new Date(
+        Math.min(slot.end.getTime() + faker.number.int({ min: 2, max: 60 }) * HOUR, now.getTime()),
+      );
       reviews.push({
         appointment: appointment._id,
         patient: patient._id,
@@ -366,7 +391,14 @@ export async function resetDemoData(now = new Date()) {
   }
 
   /** Books a random free slot on a day between `fromDay` and `toDay` (relative to today). */
-  function bookRandom(doctor: SeedDoctor, patient: SeedPerson, fromDay: number, toDay: number, status: Status, options = {}) {
+  function bookRandom(
+    doctor: SeedDoctor,
+    patient: SeedPerson,
+    fromDay: number,
+    toDay: number,
+    status: Status,
+    options = {},
+  ) {
     for (let attempt = 0; attempt < 30; attempt++) {
       const date = addDaysToKey(today, faker.number.int({ min: fromDay, max: toDay }));
       const slots = generateSlots(doctor, date).filter((s) => isFree(doctor, patient, s.start, s.end));
@@ -378,12 +410,29 @@ export async function resetDemoData(now = new Date()) {
   // The demo patient's own story.
   const earliest = now.getTime() + 3 * HOUR;
   const soonDates = [today, addDaysToKey(today, 1)];
-  const videoDoctor = [doctors[6], ...doctors.slice(1)].find((d) =>
-    d.modes.includes('video') && soonDates.some((date) => generateSlots(d, date).some((s) => s.start.getTime() >= earliest && s.start.getTime() < now.getTime() + DAY)),
-  ) ?? demoDoctor;
-  const soonSlot = soonDates.flatMap((date) => generateSlots(videoDoctor, date)).find((s) => s.start.getTime() >= earliest);
-  const soon = soonSlot ? book(videoDoctor, demoPatient, soonSlot, 'confirmed', { mode: 'video', reason: 'Follow-up on a skin rash' }) : null;
-  const waiting = bookRandom(demoDoctor, demoPatient, 3, 4, 'pending', { mode: 'clinic', reason: 'Routine health check-up' });
+  const videoDoctor =
+    [doctors[6], ...doctors.slice(1)].find(
+      (d) =>
+        d.modes.includes('video') &&
+        soonDates.some((date) =>
+          generateSlots(d, date).some(
+            (s) => s.start.getTime() >= earliest && s.start.getTime() < now.getTime() + DAY,
+          ),
+        ),
+    ) ?? demoDoctor;
+  const soonSlot = soonDates
+    .flatMap((date) => generateSlots(videoDoctor, date))
+    .find((s) => s.start.getTime() >= earliest);
+  const soon = soonSlot
+    ? book(videoDoctor, demoPatient, soonSlot, 'confirmed', {
+        mode: 'video',
+        reason: 'Follow-up on a skin rash',
+      })
+    : null;
+  const waiting = bookRandom(demoDoctor, demoPatient, 3, 4, 'pending', {
+    mode: 'clinic',
+    reason: 'Routine health check-up',
+  });
   bookRandom(doctors[12], demoPatient, 8, 12, 'confirmed', { reason: 'Knee pain after running' });
   const toReview = [
     bookRandom(doctors[0], demoPatient, -6, -2, 'completed', { review: false, notes: true }),
@@ -402,7 +451,8 @@ export async function resetDemoData(now = new Date()) {
   let next = 0;
   const bookToday = (slot: { start: Date; end: Date } | undefined, status: Status) => {
     const patient = queue[next++ % queue.length];
-    if (slot && isFree(demoDoctor, patient, slot.start, slot.end)) book(demoDoctor, patient, slot, status, { review: false });
+    if (slot && isFree(demoDoctor, patient, slot.start, slot.end))
+      book(demoDoctor, patient, slot, status, { review: false });
   };
   bookToday(earlier.at(-1), 'confirmed');
   bookToday(earlier.at(-3), 'completed');
@@ -414,14 +464,17 @@ export async function resetDemoData(now = new Date()) {
   bookToday(yesterday.at(-4), 'confirmed');
   for (let i = 0; i < 4; i++) bookRandom(demoDoctor, queue[next++ % queue.length], 1, 5, 'pending');
   for (let i = 0; i < 7; i++) bookRandom(demoDoctor, queue[next++ % queue.length], 1, 12, 'confirmed');
-  for (let i = 0; i < 22; i++) bookRandom(demoDoctor, queue[next++ % queue.length], -60, -2, 'completed', { review: true });
+  for (let i = 0; i < 22; i++)
+    bookRandom(demoDoctor, queue[next++ % queue.length], -60, -2, 'completed', { review: true });
 
   // Everyone else: about 400 appointments in all, from 60 days ago to 21 days ahead.
   const others = doctors.slice(1);
   for (let i = 0; i < 235; i++) {
     const roll = faker.number.float();
     const status: Status = roll < 0.82 ? 'completed' : roll < 0.93 ? 'cancelled' : 'no_show';
-    bookRandom(others[i % others.length], pick(patients), -60, -1, status, { review: status === 'completed' && chance(0.86) });
+    bookRandom(others[i % others.length], pick(patients), -60, -1, status, {
+      review: status === 'completed' && chance(0.86),
+    });
   }
   for (let i = 0; i < 90; i++) {
     const roll = faker.number.float();
@@ -430,10 +483,14 @@ export async function resetDemoData(now = new Date()) {
   }
 
   // `ordered: false` skips any slot a real patient already holds.
-  await Appointment.insertMany(appointments, { timestamps: false, ordered: false }).catch((error: { code?: number; writeErrors?: unknown[] }) => {
-    if (!error.writeErrors && error.code !== 11000) throw error;
-  });
-  const stored = new Set((await Appointment.find({ seeded: true }).select('_id').lean()).map((a) => String(a._id)));
+  await Appointment.insertMany(appointments, { timestamps: false, ordered: false }).catch(
+    (error: { code?: number; writeErrors?: unknown[] }) => {
+      if (!error.writeErrors && error.code !== 11000) throw error;
+    },
+  );
+  const stored = new Set(
+    (await Appointment.find({ seeded: true }).select('_id').lean()).map((a) => String(a._id)),
+  );
   await Review.insertMany(
     reviews.filter((r) => stored.has(String(r.appointment))),
     { timestamps: false },
@@ -442,7 +499,12 @@ export async function resetDemoData(now = new Date()) {
 
   // ---- Notifications ----
   const notes: Record<string, unknown>[] = [];
-  const addNote = (user: Types.ObjectId, hoursAgo: number, read: boolean, fields: Record<string, unknown>) => {
+  const addNote = (
+    user: Types.ObjectId,
+    hoursAgo: number,
+    read: boolean,
+    fields: Record<string, unknown>,
+  ) => {
     const at = new Date(now.getTime() - hoursAgo * HOUR);
     notes.push({ user, readAt: read ? at : null, seeded: true, createdAt: at, updatedAt: at, ...fields });
   };
@@ -527,7 +589,11 @@ export async function resetDemoData(now = new Date()) {
   const history: [string, string, number][] = [
     ['application.approve', `Approved the application of ${doctors[35].name}`, 12],
     ['doctor.feature', `Featured Dr. ${doctors[31].name}`, 9],
-    ['application.reject', 'Rejected the application of Tara Dsouza: registration number could not be verified', 5],
+    [
+      'application.reject',
+      'Rejected the application of Tara Dsouza: registration number could not be verified',
+      5,
+    ],
     ['application.reject', 'Rejected the application of Mohan Lal: missing medical degree', 4],
     ['specialty.update', 'Edited the specialty Gastroenterology', 2],
   ];
@@ -554,9 +620,11 @@ export async function resetDemoData(now = new Date()) {
 }
 
 async function removeDemoData() {
-  const demoUserIds = (await User.find({ $or: [{ seeded: true }, { isDemo: true }] }).select('_id').lean()).map(
-    (u) => u._id,
-  );
+  const demoUserIds = (
+    await User.find({ $or: [{ seeded: true }, { isDemo: true }] })
+      .select('_id')
+      .lean()
+  ).map((u) => u._id);
   // Bookings a real patient made with a demo doctor are kept: the doctor's id doesn't change.
   await Promise.all([
     Appointment.deleteMany({ $or: [{ seeded: true }, { patient: { $in: demoUserIds } }] }),

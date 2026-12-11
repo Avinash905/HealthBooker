@@ -151,7 +151,8 @@ describe('sessions', () => {
     try {
       let last = 0;
       for (let i = 0; i < 31; i++) {
-        last = (await request(app).post('/api/v1/auth/google').send({ credential: 'forged-token-value' })).status;
+        last = (await request(app).post('/api/v1/auth/google').send({ credential: 'forged-token-value' }))
+          .status;
       }
       expect(last).toBe(429);
     } finally {

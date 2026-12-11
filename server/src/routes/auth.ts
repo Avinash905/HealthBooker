@@ -65,7 +65,8 @@ export function authRouter() {
   router.post('/demo', loginLimit, async (req, res) => {
     const { role } = parse(demoLoginSchema, req.body);
     const user = await User.findOne({ isDemo: true, role });
-    if (!user) throw new ApiError(503, 'NO_DEMO_DATA', 'Demo accounts are not loaded yet. Run the seed script.');
+    if (!user)
+      throw new ApiError(503, 'NO_DEMO_DATA', 'Demo accounts are not loaded yet. Run the seed script.');
     assertActive(user);
     await setSessionCookie(res, user.id);
     res.json({ user: await toSessionUser(user) });

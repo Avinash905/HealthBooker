@@ -88,7 +88,9 @@ export function applicationsRouter() {
       body: `${fields.name} applied to join as a doctor.`,
       link: '/admin/applications',
     });
-    const saved = await DoctorProfile.findOne({ user: user._id }).populate(DOCTOR_POPULATE).lean<DoctorWithRefs>();
+    const saved = await DoctorProfile.findOne({ user: user._id })
+      .populate(DOCTOR_POPULATE)
+      .lean<DoctorWithRefs>();
     res.status(201).json({ application: saved && toApplication(saved) });
   });
 
@@ -156,7 +158,11 @@ export function doctorAreaRouter() {
     const [todayList, pending, needsClosing, pendingCount, weekCount, completedTotal, monthCompleted] =
       await Promise.all([
         toAppointmentDtos(
-          { ...mine, status: { $in: [...ACTIVE_STATUSES, 'completed', 'no_show'] }, start: { $gte: dayStart, $lt: dayEnd } },
+          {
+            ...mine,
+            status: { $in: [...ACTIVE_STATUSES, 'completed', 'no_show'] },
+            start: { $gte: dayStart, $lt: dayEnd },
+          },
           'doctor',
           user,
         ),

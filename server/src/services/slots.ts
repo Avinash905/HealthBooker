@@ -44,7 +44,12 @@ export function generateSlots(schedule: Schedule, dateKey: string) {
 
 const overlaps = (a: Interval, b: Interval) => a.start < b.end && b.start < a.end;
 
-export function slotsWithAvailability(schedule: Schedule, dateKey: string, busy: Interval[], now = new Date()) {
+export function slotsWithAvailability(
+  schedule: Schedule,
+  dateKey: string,
+  busy: Interval[],
+  now = new Date(),
+) {
   return generateSlots(schedule, dateKey).map((slot) => ({
     ...slot,
     available: slot.start > now && !busy.some((b) => overlaps(slot, b)),
@@ -77,11 +82,7 @@ export async function busyTimes(doctorIds: ObjectId[], from: Date, to: Date, exc
 }
 
 /** The first free slot for each doctor within `days` days, starting today. */
-export async function nextFreeSlots(
-  doctors: (Schedule & { _id: ObjectId })[],
-  days = 7,
-  now = new Date(),
-) {
+export async function nextFreeSlots(doctors: (Schedule & { _id: ObjectId })[], days = 7, now = new Date()) {
   const today = istDateKey(now);
   const busy = await busyTimes(
     doctors.map((d) => d._id),

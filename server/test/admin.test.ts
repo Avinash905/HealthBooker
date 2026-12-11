@@ -45,7 +45,10 @@ describe('doctor applications', () => {
     const id = sent.body.application.id;
     await asAdmin.post(`/api/v1/admin/applications/${id}/reject`).send({ reason: 'Number unclear' });
     const rejected = await asApplicant.get('/api/v1/doctor-applications/mine');
-    expect(rejected.body.application).toMatchObject({ status: 'rejected', rejectionReason: 'Number unclear' });
+    expect(rejected.body.application).toMatchObject({
+      status: 'rejected',
+      rejectionReason: 'Number unclear',
+    });
 
     const reapplied = await asApplicant.post('/api/v1/doctor-applications').send(await application());
     expect(reapplied.status).toBe(201);
