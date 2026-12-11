@@ -1,20 +1,39 @@
 {
   "name": "healthbooker",
-  "version": "2.0.0",
-  "description": "Doctor appointment website",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js"
+  "version": "3.0.0",
+  "private": true,
+  "description": "Doctor appointment booking app (MERN, TypeScript)",
+  "author": "Dunna Avinash",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
   },
-  "author": "Avinash905",
-  "license": "ISC",
-  "dependencies": {
-    "bcrypt": "^5.1.0",
-    "cors": "^2.8.5",
-    "dotenv": "^16.0.3",
-    "express": "^4.18.2",
-    "jsonwebtoken": "^9.0.0",
-    "mongodb": "^5.3.0",
-    "mongoose": "^6.9.0"
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm run start -w server",
+    "seed": "npm run seed -w server",
+    "test": "npm run test -w server && npm run test -w client",
+    "test:e2e": "playwright test",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc -p shared && tsc -p server && tsc -p client && tsc -p e2e",
+    "check": "npm run lint && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
   }
 }
