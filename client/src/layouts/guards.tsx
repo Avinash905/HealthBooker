@@ -34,7 +34,7 @@ function NoAccess({ home }: { home: string }) {
   return (
     <div className="py-16 text-center">
       <Seo title="No access" />
-      <h1 className="text-2xl font-extrabold">You don't have access to this page</h1>
+      <h1 className="text-2xl font-extrabold">You don’t have access to this page</h1>
       <p className="mt-2 text-muted">It belongs to a different kind of account.</p>
       <Button asChild className="mt-6">
         <Link to={home}>Go to your dashboard</Link>

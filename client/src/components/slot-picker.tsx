@@ -81,7 +81,7 @@ export function SlotPicker({ slug, value, onChange }: Props) {
                   className={cn(
                     'flex w-16 shrink-0 flex-col items-center rounded-field border py-1.5 transition-colors',
                     active ? 'border-brand bg-brand text-brand-ink' : 'border-field/50 hover:border-brand',
-                    !active && !day.free && 'text-muted opacity-60',
+                    !active && !day.free && 'text-muted',
                   )}
                 >
                   <span className="text-xs">{formatKey(day.date, 'EEE')}</span>
