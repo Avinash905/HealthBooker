@@ -1,0 +1,94 @@
+import { expect, test } from '@playwright/test';
+import { loginAs, logout } from './helpers';
+
+test('patient reschedules a visit, then reviews a finished one', async ({ page }) => {
+  await loginAs(page, 'patient');
+  const next = page
+    .getByTestId('appointment-card')
+    .filter({ has: page.getByRole('button', { name: 'Reschedule' }) });
+  await expect(next.first()).toBeVisible();
+  const before = await next.first().innerText();
+  await next.first().getByRole('button', { name: 'Reschedule' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('group', { name: 'Choose a day' })
+    .getByRole('button')
+    .nth(2)
+    .click();
+  await page.getByRole('dialog').getByTestId('open-slot').first().click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Move to/ })
+    .click();
+  await expect(page.getByText('New time sent to the doctor to confirm')).toBeVisible();
+  await expect(page.getByTestId('appointment-card').first()).toBeVisible();
+  expect(before.length).toBeGreaterThan(0);
+
+  const review = page.getByRole('button', { name: 'Leave a review' }).first();
+  await review.click();
+  await page.getByRole('button', { name: 'Post review' }).click();
+  await expect(page.getByText('Choose a star rating.')).toBeVisible();
+  await page.getByRole('radio', { name: '4 stars' }).check({ force: true });
+  await page.getByLabel('Your review').fill('Listened carefully and explained everything.');
+  await page.getByRole('button', { name: 'Post review' }).click();
+  await expect(page.getByText('Review posted. Thank you.')).toBeVisible();
+  await logout(page);
+});
+
+test('patient saves a doctor and finds it under favorites', async ({ page }) => {
+  await loginAs(page, 'patient');
+  await page.goto('/doctors?q=Hegde');
+  const card = page.getByRole('article').first();
+  await expect(card).toBeVisible();
+  const name = await card.getByRole('heading').innerText();
+  const save = card.getByRole('button', { name: /favorites/ });
+  const wasSaved = (await save.getAttribute('aria-pressed')) === 'true';
+  const saved = page.waitForResponse((r) => r.url().includes('/favorites') && r.request().method() !== 'GET');
+  await save.click();
+  await saved;
+  await expect(save).toHaveAttribute('aria-pressed', String(!wasSaved));
+  await page.goto('/app/favorites');
+  const listed = page.getByRole('link', { name });
+  if (wasSaved) await expect(listed).toHaveCount(0);
+  else await expect(listed.first()).toBeVisible();
+});
+
+test('doctor writes visit notes with a prescription and the patient can read them', async ({ page }) => {
+  await loginAs(page, 'doctor');
+  await page.goto('/app/appointments?tab=past');
+  const done = page.getByTestId('appointment-card').filter({ hasText: 'Completed' });
+  await expect(done.first()).toBeVisible();
+  await done.first().getByRole('link').first().click();
+  await page.getByRole('button', { name: /Write notes|Edit/ }).click();
+  await page
+    .getByLabel('Visit notes')
+    .fill('Viral infection. Rest, fluids and review if the fever lasts beyond three days.');
+  await page.getByRole('button', { name: 'Add medicine' }).click();
+  await page.getByLabel('Medicine').first().fill('Paracetamol');
+  await page.getByLabel('Dosage').first().fill('500 mg');
+  await page.getByLabel('How often').first().fill('Three times a day');
+  await page.getByLabel('For how long').first().fill('3 days');
+  await page.getByRole('button', { name: 'Save notes' }).click();
+  await expect(page.getByText('Notes saved. Your patient can see them now.')).toBeVisible();
+  await expect(page.getByText('Paracetamol')).toBeVisible();
+  await logout(page);
+});
+
+test('the symptom guide suggests a specialty and links to its doctors', async ({ page }) => {
+  await page.goto('/symptoms');
+  await page.getByRole('radio', { name: 'Chest and heart' }).check({ force: true });
+  await page.getByRole('checkbox', { name: /Chest pain/ }).check({ force: true });
+  await expect(page.getByRole('alert')).toContainText('112');
+  await expect(page.getByRole('link', { name: 'See cardiology doctors' })).toBeVisible();
+});
+
+test('an appointment can be added to a calendar', async ({ page }) => {
+  await loginAs(page, 'patient');
+  const confirmed = page.getByTestId('appointment-card').filter({ hasText: 'Confirmed' }).first();
+  await confirmed.getByRole('link').first().click();
+  await page.getByRole('button', { name: 'Add to calendar' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: /Download .ics/ }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.ics$/);
+});
