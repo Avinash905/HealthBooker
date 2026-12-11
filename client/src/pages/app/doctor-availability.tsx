@@ -115,7 +115,7 @@ function Editor({ profile }: { profile: DoctorOwnProfile }) {
                             key={edge}
                             type="time"
                             step={900}
-                            className="w-28"
+                            className="w-36"
                             aria-label={`${name} ${edge === 'start' ? 'from' : 'to'}, hours ${i + 1}`}
                             value={row[edge]}
                             onChange={(e) =>

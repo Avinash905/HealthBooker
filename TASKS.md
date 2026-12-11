@@ -28,57 +28,74 @@ Spec: `HealthBooker-revamp-plan.md` (v2). Branch: `revamp`. Old app is tagged `v
 - [x] API tests pass (auth with Google mocked, roles, booking rules, double booking, cleanup)
 
 ## Phase 3: design system
-- [ ] Design direction (frontend-design skill), tokens, self-hosted fonts
-- [ ] Light/dark mode (follows system, toggle)
-- [ ] UI components (shadcn style), status pills, empty/loading/error states
-- [ ] Public layout and app shell (sidebar, bottom tabs on phones, bell, avatar menu)
-- [ ] Dev-only UI kit page at `/dev/ui`
+- [x] Design direction (frontend-design skill), tokens, self-hosted fonts
+- [x] Light/dark mode (follows system, toggle)
+- [x] UI components (shadcn style), status pills, empty/loading/error states
+- [x] Public layout and app shell (sidebar, bottom tabs on phones, bell, avatar menu)
+- [x] Dev-only UI kit page at `/dev/ui`
 
 ## Phase 4: public pages
-- [ ] Home (search hero, live stats, specialties, how it works, featured doctors, reviews, FAQ)
-- [ ] Doctors directory with filters, sort, pagination kept in the URL
-- [ ] Doctor profile + booking panel (bottom sheet on phones)
-- [ ] Specialties list and detail
-- [ ] For doctors, About, Contact, FAQ, Privacy, Terms
-- [ ] Login (Google + demo buttons), welcome/onboarding, 404 and error pages
+- [x] Home (search hero, live stats, specialties, how it works, featured doctors, reviews, FAQ)
+- [x] Doctors directory with filters, sort, pagination kept in the URL
+- [x] Doctor profile + booking panel (bottom sheet on phones)
+- [x] Specialties list and detail
+- [x] For doctors, About, Contact, FAQ, Privacy, Terms
+- [x] Login (Google + demo buttons), welcome/onboarding, 404 and error pages
 
 ## Phase 5: patient app
-- [ ] Dashboard (next visit, 24 h reminder, quick book, recent doctors, notices)
-- [ ] Appointments tabs: cancel, reschedule, join video, add to calendar, review
-- [ ] Appointment detail with visit notes and prescription
-- [ ] Favorites, notifications, profile & settings (photo, delete account)
-- [ ] Become a doctor: application form + status
+- [x] Dashboard (next visit, 24 h reminder, quick book, recent doctors, notices)
+- [x] Appointments tabs: cancel, reschedule, join video, add to calendar, review
+- [x] Appointment detail with visit notes and prescription
+- [x] Favorites, notifications, profile & settings (photo, delete account)
+- [x] Become a doctor: application form + status
 
 ## Phase 6: doctor app
-- [ ] Dashboard (today's timeline, stats)
-- [ ] Appointment actions (accept, decline, complete, no-show, notes + prescription)
-- [ ] Week calendar, availability editor, my patients, public profile editor, reviews
+- [x] Dashboard (today's timeline, stats)
+- [x] Appointment actions (accept, decline, complete, no-show, notes + prescription)
+- [x] Week calendar, availability editor, my patients, public profile editor, reviews
 
 ## Phase 7: admin app
-- [ ] Overview with KPI cards and charts
-- [ ] Users, doctors, applications, appointments tables
-- [ ] Specialties, reviews, messages, audit log
+- [x] Overview with KPI cards and charts
+- [x] Users, doctors, applications, appointments tables
+- [x] Specialties, reviews, messages, audit log
 
 ## Phase 8: P1 + symptom picker (each with a test)
-- [ ] Video visit links (Jitsi, join opens 10 min before)
-- [ ] Visit notes + prescription PDF
-- [ ] Add to calendar (.ics + Google Calendar)
-- [ ] Favorites
-- [ ] 24 h reminder banner
-- [ ] Doctor week calendar
-- [ ] Mock payment status
-- [ ] "Which doctor do I need?" symptom picker (no AI)
+- [x] Video visit links (Jitsi, join opens 10 min before)
+- [x] Visit notes + prescription PDF
+- [x] Add to calendar (.ics + Google Calendar)
+- [x] Favorites
+- [x] 24 h reminder banner
+- [x] Doctor week calendar
+- [x] Mock payment status
+- [x] "Which doctor do I need?" symptom picker (no AI)
 
 ## Phase 9: tests and polish
-- [ ] Component tests
-- [ ] Playwright E2E: patient, doctor, admin
-- [ ] Responsive pass at 375 / 768 / 1280, light and dark
-- [ ] Accessibility pass (labels, keyboard, contrast, axe)
-- [ ] SEO: per-page titles, meta, OG image, favicon
-- [ ] README with screenshots in `docs/screenshots/`
-- [ ] Lint, typecheck, tests all green; final commit
+- [x] Component tests
+- [x] Playwright E2E: patient, doctor, admin
+- [x] Responsive pass at 375 / 768 / 1280, light and dark
+- [x] Accessibility pass (labels, keyboard, contrast, axe)
+- [x] SEO: per-page titles, meta, OG image, favicon
+- [x] README with screenshots in `docs/screenshots/`
+- [x] Lint, typecheck, tests all green; final commit
 
 ## Needs Avinash (not done by the build session)
 Google OAuth client, MongoDB Atlas M0, Cloudinary, Vercel project and env vars, push/PR/deploy. Steps are in the README.
 
 ## Version notes
+- TypeScript 6.0.3 (not 7), as the plan says. Every other version is the one pinned in plan section 8.
+- UI components are hand-written in the shadcn style on top of the unified `radix-ui` package (no shadcn CLI, so no generated files to review).
+- `lucide-react` 1.x has no tooth, GitHub or LinkedIn icons, so those three are small custom SVGs in `client/src/components/brand.tsx`.
+- Playwright uses the installed Edge locally (`channel: 'msedge'`, no browser download) and Chromium on CI.
+- The first server test run downloads a MongoDB binary (about 150 MB, cached afterwards) for `mongodb-memory-server`.
+
+## Deviations from the plan
+- Admin appointment status changes go through the shared appointment action endpoints instead of a separate admin route.
+- A doctor application is the doctor profile itself with `approvalStatus`, so approving it needs no copy step.
+- A unique index also stops one patient holding two overlapping appointments.
+- Doctor portraits are hot-linked from randomuser.me, with an initials avatar when an image fails. The people are fictional.
+- Demo-safety: demo accounts cannot be deleted, suspended, promoted or upload photos; real users' emails are masked from demo accounts; demo reset keeps real accounts; `ADMIN_EMAILS` bootstraps real admins.
+- Not measured: Lighthouse scores (no Chrome headless run of Lighthouse was done). Main bundle is about 258 kB gzip; recharts (admin only) and the prescription PDF library load lazily.
+
+## Verification at hand-over
+`npm run lint`, `npm run typecheck`, `npm test` (89 API + 8 component tests) and `npm run test:e2e` (25 tests, includes axe checks on six public pages) all pass. Screenshots at 375, 768 and 1280 px, light and dark, for 78 routes showed no sideways overflow and no console errors.
+
