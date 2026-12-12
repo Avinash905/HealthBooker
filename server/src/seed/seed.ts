@@ -79,16 +79,19 @@ export async function resetDemoData(now = new Date()) {
     faker.date.birthdate({ min: 19, max: 72, mode: 'age', refDate: now }).toISOString().slice(0, 10);
 
   // ---- Specialties ----
-  await Specialty.insertMany(
-    SPECIALTIES.map((s) => ({
-      _id: oid(`specialty:${s.slug}`),
-      name: s.name,
-      slug: s.slug,
-      icon: s.icon,
-      description: s.description,
-      seeded: true,
-    })),
-  );
+  // Some may have been kept because a real person's profile uses them (see removeDemoData). A kept
+  // one with a seeded name or address stands in for it, since both have to be unique.
+  const kept = await Specialty.find().select('name slug').lean();
+  const specialtyIds = new Map<string, Types.ObjectId>();
+  const writes = SPECIALTIES.flatMap((s) => {
+    const _id = oid(`specialty:${s.slug}`);
+    const other = kept.find((k) => !k._id.equals(_id) && (k.slug === s.slug || k.name === s.name));
+    specialtyIds.set(s.slug, other?._id ?? _id);
+    if (other) return [];
+    const fields = { name: s.name, slug: s.slug, icon: s.icon, description: s.description, seeded: true };
+    return [{ updateOne: { filter: { _id }, update: fields, upsert: true } }];
+  });
+  await Specialty.bulkWrite(writes);
 
   const users: Record<string, unknown>[] = [];
   const addUser = (key: string, fields: Record<string, unknown>) => {
@@ -166,7 +169,7 @@ export async function resetDemoData(now = new Date()) {
       user: userId,
       slug: `dr-${slugify(doctor.name)}`,
       name: doctor.name,
-      specialty: oid(`specialty:${specialty.slug}`),
+      specialty: specialtyIds.get(specialty.slug),
       qualifications: specialty.qualifications,
       registrationNo: `${city.slice(0, 3).toUpperCase()}-${faker.string.numeric(6)}`,
       experienceYears: experience,
@@ -280,7 +283,7 @@ export async function resetDemoData(now = new Date()) {
       user: userId,
       slug: `dr-${slugify(`${first} ${last}`)}`,
       name: `${first} ${last}`,
-      specialty: oid(`specialty:${slug}`),
+      specialty: specialtyIds.get(slug),
       qualifications: specialty.qualifications,
       registrationNo: `${city.slice(0, 3).toUpperCase()}-${faker.string.numeric(6)}`,
       experienceYears: faker.number.int({ min: 3, max: 18 }),
@@ -646,6 +649,8 @@ async function removeDemoData() {
       .select('_id')
       .lean()
   ).map((u) => u._id);
+  // A specialty a real doctor or applicant chose stays, even if a demo account added it.
+  const inUse = await DoctorProfile.distinct('specialty', { user: { $nin: demoUserIds } });
   // Bookings a real patient made with a demo doctor are kept: the doctor's id doesn't change.
   await Promise.all([
     Appointment.deleteMany({ $or: [{ seeded: true }, { patient: { $in: demoUserIds } }] }),
@@ -653,7 +658,7 @@ async function removeDemoData() {
     Notification.deleteMany({ $or: [{ seeded: true }, { user: { $in: demoUserIds } }] }),
     ContactMessage.deleteMany({ seeded: true }),
     AuditLog.deleteMany({ $or: [{ seeded: true }, { actor: { $in: demoUserIds } }] }),
-    Specialty.deleteMany({ seeded: true }),
+    Specialty.deleteMany({ seeded: true, _id: { $nin: inUse } }),
     DoctorProfile.deleteMany({ user: { $in: demoUserIds } }),
   ]);
   await User.deleteMany({ _id: { $in: demoUserIds } });

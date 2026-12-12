@@ -7,17 +7,25 @@ import { homeFor, useAuth } from '@/lib/hooks';
 import { safeNext } from '@/lib/utils';
 import { Link } from 'react-router';
 
+/** Shown where we have to know who is signed in and couldn't find out. */
+export function SignInCheckFailed() {
+  const { error, isFetching, refetch } = useAuth();
+  if (isFetching) return <PageLoader />;
+  return (
+    <div className="container-page py-10">
+      <ErrorState
+        error={error ?? new Error('We couldn’t check whether you’re signed in.')}
+        onRetry={() => void refetch()}
+      />
+    </div>
+  );
+}
+
 export function RequireAuth() {
-  const { user, isLoading, error, refetch } = useAuth();
+  const { user, isLoading, failed } = useAuth();
   const location = useLocation();
   if (isLoading) return <PageLoader />;
-  if (error) {
-    return (
-      <div className="container-page py-10">
-        <ErrorState error={error} onRetry={() => void refetch()} />
-      </div>
-    );
-  }
+  if (failed) return <SignInCheckFailed />;
   const next = encodeURIComponent(location.pathname + location.search);
   if (!user) return <Navigate to={`/login?next=${next}`} replace />;
   if (!user.onboarded) return <Navigate to={`/welcome?next=${next}`} replace />;

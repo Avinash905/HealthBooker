@@ -7,13 +7,14 @@ import type { z } from 'zod';
 import { PageLoader, Seo } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/form';
+import { SignInCheckFailed } from '@/layouts/guards';
 import { api } from '@/lib/api';
 import { homeFor, useAuth, useSetUser } from '@/lib/hooks';
 import { safeNext } from '@/lib/utils';
 
 /** Asked once, after the first Google sign-in. */
 export function WelcomePage() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, failed } = useAuth();
   const setUser = useSetUser();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -31,6 +32,7 @@ export function WelcomePage() {
   });
 
   if (isLoading) return <PageLoader />;
+  if (failed) return <SignInCheckFailed />;
   if (!user) return <Navigate to="/login" replace />;
   if (user.onboarded && !save.isSuccess) return <Navigate to={homeFor(user.role)} replace />;
   const { errors } = form.formState;

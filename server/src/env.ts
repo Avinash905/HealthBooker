@@ -29,6 +29,15 @@ export const env = {
     }
     return DEV_SECRET;
   },
+  /**
+   * Which proxies may say who the caller is. Vercel and Render put one in front; elsewhere set
+   * TRUST_PROXY to the number of proxies, or to their addresses.
+   */
+  get trustProxy(): number | string | false {
+    const set = process.env.TRUST_PROXY;
+    if (set) return /^\d+$/.test(set) ? Number(set) : set;
+    return process.env.VERCEL || process.env.RENDER ? 1 : false;
+  },
   get googleClientId() {
     return process.env.GOOGLE_CLIENT_ID ?? '';
   },

@@ -37,11 +37,14 @@ export const VISIT_MODES = ['clinic', 'video'] as const;
 export type VisitMode = (typeof VISIT_MODES)[number];
 export const MODE_LABELS: Record<VisitMode, string> = { clinic: 'In clinic', video: 'Video visit' };
 
-export const PAYMENT_STATUSES = ['pay_at_clinic', 'paid_test'] as const;
+/** What a patient can choose. `refunded_test` is only ever set by the server. */
+export const PAYMENT_CHOICES = ['pay_at_clinic', 'paid_test'] as const;
+export const PAYMENT_STATUSES = [...PAYMENT_CHOICES, 'refunded_test'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export const PAYMENT_LABELS: Record<PaymentStatus, string> = {
   pay_at_clinic: 'Pay at clinic',
   paid_test: 'Paid (test)',
+  refunded_test: 'Refunded (test)',
 };
 
 export const APPROVAL_STATUSES = ['pending', 'approved', 'rejected', 'suspended'] as const;

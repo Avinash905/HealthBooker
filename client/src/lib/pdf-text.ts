@@ -36,3 +36,6 @@ export function fitsPdfFonts(a: AppointmentDto) {
     ...a.prescription.flatMap((p) => [p.medicine, p.dosage, p.frequency, p.duration, p.instructions ?? '']),
   ].every((text) => [...text.normalize('NFC')].every(drawable));
 }
+
+export const NOT_A_PRESCRIPTION =
+  'Demo document from a portfolio project. It is not a real prescription and cannot be used to get medicine.';

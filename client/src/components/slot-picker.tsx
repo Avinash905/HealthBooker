@@ -12,6 +12,7 @@ import { ErrorState, Skeleton } from '@/components/ui/display';
 import { Input } from '@/components/ui/form';
 import { api } from '@/lib/api';
 import { formatClock, formatKey } from '@/lib/format';
+import { useMediaQuery, useNow } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 
 export interface SlotChoice {
@@ -48,7 +49,12 @@ export function SlotPicker({ slug, value, onChange }: Props) {
     refetchInterval: 60_000,
   });
 
-  const [picked, setPicked] = useState<string | null>(null);
+  // A chosen part of the day, and a fully opened list, only apply to the day they were chosen on.
+  const [picked, setPicked] = useState<{ date: string; label: string } | null>(null);
+  const [expanded, setExpanded] = useState('');
+  const now = useNow(60_000);
+  // Two rows of four on a short screen, three on a tall one: no scrolling inside the list.
+  const room = useMediaQuery('(max-height: 56rem)') ? 8 : 12;
   const selectedDay = useRef<HTMLButtonElement>(null);
   const loaded = Boolean(days.data);
   useEffect(() => {
@@ -57,7 +63,8 @@ export function SlotPicker({ slug, value, onChange }: Props) {
 
   if (days.isError) return <ErrorState error={days.error} onRetry={() => void days.refetch()} />;
 
-  const open = slots.data?.slots ?? [];
+  // Times that have already gone by are left out.
+  const open = (slots.data?.slots ?? []).filter((s) => Date.parse(s.start) > now);
   const hasFree = open.some((s) => s.available);
 
   // One part of the day at a time keeps the list short enough to sit beside the booking form.
@@ -66,10 +73,30 @@ export function SlotPicker({ slug, value, onChange }: Props) {
     return { ...period, slots: group, free: group.filter((s) => s.available).length };
   }).filter((p) => p.slots.length);
   const current =
-    periods.find((p) => p.label === picked) ??
+    periods.find((p) => picked?.date === date && p.label === picked.label) ??
     periods.find((p) => p.slots.some((s) => s.start === value.start)) ??
     periods.find((p) => p.free) ??
     periods[0];
+
+  // Show the rows around the chosen time, or else the first open one; the rest is one tap away.
+  const times = current?.slots ?? [];
+  const key = `${date} ${current?.label}`;
+  const chosen = times.findIndex((s) => s.start === value.start);
+  const anchor =
+    chosen >= 0
+      ? chosen
+      : Math.max(
+          0,
+          times.findIndex((s) => s.available),
+        );
+  const long = times.length > room;
+  // One cell is kept for the "more" button.
+  const cells = room - 1;
+  // Start on the anchor's row, but no later than needed to fill the grid to the end of the list.
+  const lastStart = Math.ceil((times.length - cells) / 4) * 4;
+  const from = anchor < cells ? 0 : Math.min(anchor - (anchor % 4), lastStart);
+  const all = !long || expanded === key;
+  const shown = all ? times : times.slice(from, from + cells);
 
   /** The date strip is one tab stop; arrows, Home and End move along it. */
   const moveDay = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -157,7 +184,7 @@ export function SlotPicker({ slug, value, onChange }: Props) {
                 key={period.label}
                 type="button"
                 aria-pressed={period.label === current.label}
-                onClick={() => setPicked(period.label)}
+                onClick={() => setPicked({ date, label: period.label })}
                 className={cn(
                   'h-8 flex-1 rounded-full text-sm font-semibold',
                   period.label === current.label
@@ -170,13 +197,8 @@ export function SlotPicker({ slug, value, onChange }: Props) {
               </button>
             ))}
           </div>
-          {/* Only two or three rows show at once, so a long morning can't push the form away. */}
-          <div
-            role="group"
-            aria-label={`${current.label} times`}
-            className="-m-0.5 grid max-h-32 grid-cols-4 gap-1.5 overflow-y-auto p-0.5 [@media(max-height:56rem)]:max-h-22"
-          >
-            {current.slots.map((slot) => (
+          <div role="group" aria-label={`${current.label} times`} className="grid grid-cols-4 gap-1.5">
+            {shown.map((slot) => (
               <SlotButton
                 key={slot.start}
                 slot={slot}
@@ -184,6 +206,17 @@ export function SlotPicker({ slug, value, onChange }: Props) {
                 onSelect={() => onChange({ date, start: slot.start })}
               />
             ))}
+            {long && (
+              <button
+                key="more"
+                type="button"
+                aria-expanded={all}
+                onClick={() => setExpanded(all ? '' : key)}
+                className="h-9 rounded-full border border-dashed border-field text-[0.8125rem] font-semibold whitespace-nowrap hover:border-brand"
+              >
+                {all ? 'Fewer' : `+${times.length - shown.length} more`}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -216,9 +249,7 @@ function SlotButton({
       )}
     >
       {formatClock(slot.time)}
-      {!slot.available && (
-        <span className="sr-only">{Date.parse(slot.start) <= Date.now() ? ' (past)' : ' (taken)'}</span>
-      )}
+      {!slot.available && <span className="sr-only"> (taken)</span>}
     </button>
   );
 }

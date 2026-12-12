@@ -15,6 +15,7 @@ import latinExt700 from '@fontsource/noto-sans/files/noto-sans-latin-ext-700-nor
 import latin400 from '@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff?url';
 import latin700 from '@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff?url';
 import { formatLongDate } from '@/lib/format';
+import { NOT_A_PRESCRIPTION } from '@/lib/pdf-text';
 
 const FONTS = [
   ['Noto Latin', latin400, latin700],
@@ -101,8 +102,7 @@ function Prescription({ appointment }: { appointment: AppointmentDto }) {
         ) : null}
 
         <Text style={styles.footer} fixed>
-          Demo document from a portfolio project. It is not a real prescription and cannot be used to get
-          medicine.
+          {NOT_A_PRESCRIPTION}
         </Text>
       </Page>
     </Document>

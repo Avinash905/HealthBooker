@@ -15,7 +15,7 @@ import { AppShell } from '@/layouts/app-shell';
 import { BrowseLayout } from '@/layouts/browse-layout';
 import { GuestOnly, RequireAuth, RequireRole } from '@/layouts/guards';
 import { PublicLayout } from '@/layouts/public-layout';
-import { useFocusOnNavigate } from '@/lib/focus';
+import { useFocusOnNavigate, useRescueFocus } from '@/lib/focus';
 import { useTheme } from '@/lib/theme';
 import { HomePage } from '@/pages/public/home';
 
@@ -32,6 +32,7 @@ function Root() {
   const { isDark } = useTheme();
   const navigation = useNavigation();
   useFocusOnNavigate();
+  useRescueFocus();
   return (
     <>
       {navigation.state === 'loading' && (

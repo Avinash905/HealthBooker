@@ -4,13 +4,27 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { api } from './api';
 
+/**
+ * `user` is null both when signed out and when the check itself failed, so public pages just show.
+ * Pages that need an account look at `failed` and offer a retry instead of acting signed out.
+ */
 export function useAuth() {
   const query = useQuery({
     queryKey: ['me'],
     queryFn: async () => (await api.get<{ user: SessionUser | null }>('/auth/me')).user,
     staleTime: 60_000,
+    // Layouts and cards mount and unmount with the page; that must not re-send a failed request.
+    retryOnMount: false,
   });
-  return { user: query.data ?? null, isLoading: query.isPending, error: query.error, refetch: query.refetch };
+  return {
+    user: query.data ?? null,
+    // Only the first answer counts as loading: a later retry must not swap the page for a loader.
+    isLoading: !query.isFetched,
+    failed: query.data === undefined && query.isFetched,
+    isFetching: query.isFetching,
+    error: query.error,
+    refetch: query.refetch,
+  };
 }
 
 export const homeFor = (role: Role) => (role === 'admin' ? '/admin' : '/app');

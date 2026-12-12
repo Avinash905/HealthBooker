@@ -181,6 +181,28 @@ main h1[tabindex='-1']:focus {
   }
 }
 
+/* Only there to be printed (see visit-notes). */
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  /* Paper is white even when the screen is in dark mode. */
+  html:has(.print-sheet),
+  body:has(.print-sheet) {
+    color-scheme: light !important;
+    background: #fff !important;
+  }
+  body:has(.print-sheet) > :not(.print-sheet) {
+    display: none !important;
+  }
+  .print-sheet {
+    display: block;
+    color: #0f1f1c;
+    line-height: 1.5;
+  }
+}
+
 /* Printing a page leaves out the navigation and buttons. */
 @media print {
   aside,

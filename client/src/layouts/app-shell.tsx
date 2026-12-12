@@ -23,7 +23,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, useRef, type RefObject } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { Logo } from '@/components/brand';
 import { ThemeToggle } from '@/components/common';
@@ -338,7 +338,8 @@ function TopSearch({ role }: { role: Role }) {
     void navigate(`${admin ? '/admin/users' : '/doctors'}${q ? `?q=${encodeURIComponent(q)}` : ''}`);
   };
   const [open, setOpen] = useState(false);
-  const form = (className: string) => (
+  const inDialog = useRef<HTMLInputElement>(null);
+  const form = (className: string, ref?: RefObject<HTMLInputElement | null>) => (
     <form
       role="search"
       onSubmit={(e) => {
@@ -352,6 +353,7 @@ function TopSearch({ role }: { role: Role }) {
         aria-hidden
       />
       <input
+        ref={ref}
         name="q"
         type="search"
         aria-label={label}
@@ -375,8 +377,8 @@ function TopSearch({ role }: { role: Role }) {
           >
             <Search />
           </Button>
-          <Modal open={open} onOpenChange={setOpen} title={label}>
-            {form('block')}
+          <Modal open={open} onOpenChange={setOpen} title={label} initialFocus={inDialog}>
+            {form('block', inDialog)}
             <p className="mt-2 text-sm text-muted">Type a name, then press Enter.</p>
           </Modal>
         </>

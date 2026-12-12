@@ -84,6 +84,7 @@ The first time it runs, `mongodb-memory-server` downloads a MongoDB binary (abou
    | --- | --- |
    | `MONGO_URI` | Atlas connection string |
    | `SESSION_SECRET` | 32 or more random characters. The server won't start without it once `MONGO_URI` is set |
+   | `TRUST_PROXY` | Only when self-hosting behind your own proxy: how many proxies are in front (usually `1`). Vercel and Render are detected. Leave it unset with no proxy, or a faked `X-Forwarded-For` header gets round the rate limits |
    | `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID` | the same client ID |
    | `ADMIN_EMAILS` | your Google email, so you become a real admin |
    | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | optional |

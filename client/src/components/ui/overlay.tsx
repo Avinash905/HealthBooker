@@ -1,7 +1,7 @@
 /** Dialogs and menus. Radix handles focus trapping, Escape and returning focus. */
 import { X } from 'lucide-react';
 import { AlertDialog, Dialog, DropdownMenu } from 'radix-ui';
-import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react';
 import { focusPage } from '@/lib/focus';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
@@ -18,11 +18,15 @@ const panel =
  * These dialogs are opened from state rather than a Radix trigger, so Radix has nothing to
  * return focus to. Remember what had it, and give it back on close.
  */
-function useReturnFocus() {
+function useReturnFocus(first?: RefObject<HTMLElement | null>) {
   const opener = useRef<HTMLElement | null>(null);
   return {
-    onOpenAutoFocus: () => {
+    onOpenAutoFocus: (event: Event) => {
       opener.current = document.activeElement as HTMLElement | null;
+      if (first?.current) {
+        event.preventDefault();
+        first.current.focus();
+      }
     },
     onCloseAutoFocus: (event: Event) => {
       event.preventDefault();
@@ -40,10 +44,13 @@ interface ModalProps {
   description?: string;
   children: ReactNode;
   className?: string;
+  /** What to focus on opening, instead of the close button. */
+  initialFocus?: RefObject<HTMLElement | null>;
 }
 
-export function Modal({ open, onOpenChange, title, description, children, className }: ModalProps) {
-  const returnFocus = useReturnFocus();
+export function Modal(props: ModalProps) {
+  const { open, onOpenChange, title, description, children, className, initialFocus } = props;
+  const returnFocus = useReturnFocus(initialFocus);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>

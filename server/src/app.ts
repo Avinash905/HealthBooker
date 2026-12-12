@@ -24,7 +24,7 @@ import { meRouter } from './routes/me';
 import { notificationsRouter } from './routes/notifications';
 import { publicRouter } from './routes/public';
 import { resetDemoData } from './seed/seed';
-import { expireStaleRequests } from './services/appointments';
+import { sweepAppointments } from './services/appointments';
 
 /** Allows Google's sign-in button and Cloudinary uploads, and little else. */
 const securityHeaders = () =>
@@ -54,7 +54,8 @@ const securityHeaders = () =>
 
 export function createApp() {
   const app = express();
-  app.set('trust proxy', 1);
+  // Believing X-Forwarded-For with no proxy in front would let anyone dodge the rate limits.
+  app.set('trust proxy', env.trustProxy);
   app.use(securityHeaders());
   if (!env.isTest) {
     app.use(
@@ -98,7 +99,10 @@ export function createApp() {
 
   api.use('/v1', loadUser);
   api.use('/v1', async (req, _res, next) => {
-    if (req.user) await expireStaleRequests();
+    // Housekeeping: if it fails, the request the user actually made still runs.
+    if (req.user) {
+      await sweepAppointments().catch((error: unknown) => logger.error({ err: error }, 'Sweep failed'));
+    }
     next();
   });
   api.use('/v1/auth', authRouter());

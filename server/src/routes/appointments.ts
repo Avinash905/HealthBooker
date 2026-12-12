@@ -21,6 +21,7 @@ import {
   confirmsItself,
   loadForUser,
   newMeetingUrl,
+  notifyCompleted,
   saveOrExplain,
   toAppointmentDtos,
   translateSlotError,
@@ -346,13 +347,7 @@ export function appointmentsRouter() {
     await appointment.save();
     if (viewer === 'admin') await tellDoctor(appointment, doctor, 'completed', 'Visit completed');
     // Always sent to the patient, naming the doctor, whoever pressed the button.
-    await notify(appointment.patient, {
-      type: 'completed',
-      title: 'Visit completed',
-      body: `Your visit with Dr. ${doctor?.name} on ${formatWhen(appointment.start)} is complete. How did it go?`,
-      link: `/app/appointments/${appointment.id}`,
-      appointment: appointment._id,
-    });
+    await notifyCompleted(appointment, doctor?.name);
     res.json({ appointment: await appointmentDto(appointment._id, viewer, user) });
   });
 

@@ -11,7 +11,7 @@ import {
   type ObjectId,
   type UserDoc,
 } from '../models';
-import { formatWhen, notify, recomputeRating } from './common';
+import { escapeRegex, formatWhen, notify, recomputeRating } from './common';
 
 async function deleteAppointments(ids: ObjectId[]) {
   await Promise.all([
@@ -53,7 +53,9 @@ export async function deleteDoctorProfile(profileId: ObjectId, { namedInNotices 
 
 /** Takes a deleted person's name out of the admin inbox, notifications and audit log. */
 async function forget(user: UserDoc) {
-  await ContactMessage.deleteMany({ $or: [{ sender: user._id }, { email: user.email }] });
+  // The contact form keeps the address as typed; accounts store it in lower case.
+  const email = new RegExp(`^${escapeRegex(user.email)}$`, 'i');
+  await ContactMessage.deleteMany({ $or: [{ sender: user._id }, { email }] });
   await Notification.deleteMany({
     $or: [{ user: user._id }, { about: user._id }, { aboutEmail: user.email }],
   });

@@ -7,7 +7,7 @@ import {
   CITIES,
   GENDERS,
   LANGUAGES,
-  PAYMENT_STATUSES,
+  PAYMENT_CHOICES,
   ROLES,
   SLOT_LENGTHS,
   SPECIALTY_ICONS,
@@ -76,7 +76,7 @@ export const bookingSchema = z.object({
   start: instantSchema,
   mode: z.enum(VISIT_MODES, { error: 'Choose how you want to meet' }),
   reason: text('Reason for visit', 3, 500),
-  paymentStatus: z.enum(PAYMENT_STATUSES).default('pay_at_clinic'),
+  paymentStatus: z.enum(PAYMENT_CHOICES).default('pay_at_clinic'),
 });
 export type BookingInput = z.input<typeof bookingSchema>;
 
@@ -100,7 +100,7 @@ export const notesSchema = z.object({
 });
 export type NotesInput = z.input<typeof notesSchema>;
 
-export const paymentSchema = z.object({ paymentStatus: z.enum(PAYMENT_STATUSES) });
+export const paymentSchema = z.object({ paymentStatus: z.enum(PAYMENT_CHOICES) });
 
 export const reviewSchema = z.object({
   appointmentId: objectId,

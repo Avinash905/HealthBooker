@@ -110,9 +110,10 @@ function assertAccountEditable(actor: UserDoc, target: UserDoc) {
   assertDemoSafe(actor, target);
 }
 
-async function countBy(field: 'patient' | 'doctor', ids: ObjectId[]) {
+/** Appointments per patient or doctor, counting only those the viewer is allowed to see. */
+async function countBy(field: 'patient' | 'doctor', ids: ObjectId[], scope: Record<string, unknown>) {
   const rows = await Appointment.aggregate<{ _id: ObjectId; count: number }>([
-    { $match: { [field]: { $in: ids } } },
+    { $match: within({ [field]: { $in: ids } }, scope) },
     { $group: { _id: `$${field}`, count: { $sum: 1 } } },
   ]);
   return new Map(rows.map((r) => [String(r._id), r.count]));
@@ -240,6 +241,7 @@ export function adminRouter() {
     const counts = await countBy(
       'patient',
       users.map((u) => u._id),
+      (await scopeFor(actor)).appointments,
     );
     const items: AdminUserDto[] = users.map((u) => ({
       id: String(u._id),
@@ -351,6 +353,7 @@ export function adminRouter() {
     const counts = await countBy(
       'doctor',
       doctors.map((d) => d._id),
+      (await scopeFor(actor)).appointments,
     );
     const items: AdminDoctorDto[] = doctors.map((d) => ({
       id: String(d._id),

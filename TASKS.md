@@ -84,6 +84,12 @@ Spec: `HealthBooker-revamp-plan.md` (v2). Branch: `revamp`. Old app is tagged `v
 - [x] The remaining admin, app, public, visual, accessibility and deploy items from the QA report
 - [x] Signed-in axe checks in both themes, booking-panel and PDF checks in Playwright
 
+## Fix round 3: QA re-test (12 Dec 2026)
+- [x] A failed sign-in check shows public pages as signed out, and offers a retry elsewhere
+- [x] The first open time is in sight without an inner scroll; past times are not listed
+- [x] Real patients' visits to made-up doctors complete themselves; expired requests notify and refund
+- [x] Deletion, demo counts, demo reset, print sheet, focus, phone search and proxy trust
+
 ## Needs Avinash (not done by the build session)
 Google OAuth client, MongoDB Atlas M0, Cloudinary, Vercel project and env vars, push/PR/deploy. Steps are in the README.
 
@@ -103,4 +109,4 @@ Google OAuth client, MongoDB Atlas M0, Cloudinary, Vercel project and env vars, 
 - Not measured: Lighthouse scores (no Chrome headless run of Lighthouse was done). Main bundle is about 258 kB gzip; recharts (admin only) and the prescription PDF library load lazily.
 
 ## Verification at hand-over
-`npm run lint`, `npm run typecheck`, `npm test` (105 API + 8 component tests) and `npm run test:e2e` (37 tests, with axe on the public pages and on the signed-in patient, doctor and admin pages in light and dark) all pass. Screenshots at 320, 375, 768, 1280 and 1440 px, light and dark, showed no sideways overflow and no console errors.
+`npm run lint`, `npm run typecheck`, `npm test` (117 API + 8 component tests) and `npm run test:e2e` (52 tests, with axe on the public pages and on the signed-in patient, doctor and admin pages in light and dark) all pass. Screenshots at 320, 375, 768, 1280 and 1440 px, light and dark, showed no sideways overflow and no console errors.

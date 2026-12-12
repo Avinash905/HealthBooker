@@ -10,7 +10,8 @@ import {
   type ObjectId,
   type UserDoc,
 } from '../models';
-import { isDemoContent, scopeFor, within, type DemoOwned } from './guards';
+import { formatWhen, notify } from './common';
+import { demoUserIds, isDemoContent, scopeFor, within, type DemoOwned } from './guards';
 import { APPOINTMENT_POPULATE, toAppointment, type AppointmentWithRefs } from './serializers';
 import { busyTimes, generateSlots, isBookableDate, type Schedule } from './slots';
 
@@ -24,11 +25,92 @@ export const confirmsItself = (doctorUser: DemoOwned, patient: DemoOwned) =>
 export const newMeetingUrl = () => `https://meet.jit.si/healthbooker-${randomBytes(12).toString('hex')}`;
 
 /**
- * A request nobody answered before it was due is no longer a request. Swept when a signed-in
- * user calls the API, so no timer has to run (Vercel Functions have none).
+ * A request nobody answered before it was due is no longer a request. The patient is told once,
+ * and a test payment is given back.
  */
-export async function expireStaleRequests(now = new Date()) {
-  await Appointment.updateMany({ status: 'pending', start: { $lte: now } }, { status: 'expired' });
+async function expireStaleRequests(now: Date) {
+  const stale = await Appointment.find({ status: 'pending', start: { $lte: now } })
+    .select('patient doctor start paymentStatus')
+    .lean();
+  await Promise.all(
+    stale.map(async ({ _id, patient, doctor, start, paymentStatus }) => {
+      const refund = paymentStatus === 'paid_test';
+      // Only the request that changes the status sends the notice.
+      const { modifiedCount } = await Appointment.updateOne(
+        { _id, status: 'pending' },
+        { status: 'expired', ...(refund ? { paymentStatus: 'refunded_test' } : {}) },
+      );
+      if (!modifiedCount) return;
+      const profile = await DoctorProfile.findById(doctor).select('name').lean();
+      await notify(patient, {
+        type: 'cancelled',
+        title: 'Request expired',
+        body: `Dr. ${profile?.name} didn't answer in time, so your request for ${formatWhen(start)} has expired.${refund ? ' Your test payment was refunded.' : ''}`,
+        link: `/app/appointments/${_id}`,
+        appointment: _id,
+      });
+    }),
+  );
+}
+
+export async function notifyCompleted(
+  appointment: { _id: ObjectId; patient: ObjectId; start: Date },
+  doctorName?: string,
+) {
+  await notify(appointment.patient, {
+    type: 'completed',
+    title: 'Visit completed',
+    body: `Your visit with Dr. ${doctorName} on ${formatWhen(appointment.start)} is complete. How did it go?`,
+    link: `/app/appointments/${appointment._id}`,
+    appointment: appointment._id,
+  });
+}
+
+/**
+ * The other half of `confirmsItself`: nobody would mark a real person's visit to a demo doctor
+ * as done either, and until it is they can't review it. Done once its end time has passed.
+ */
+async function completeUnattendedVisits(now: Date) {
+  const over = await Appointment.find({
+    status: 'confirmed',
+    start: { $lt: now },
+    end: { $lte: now },
+    seeded: { $ne: true },
+  })
+    .select('patient doctor start')
+    .lean();
+  if (!over.length) return;
+
+  const demo = await demoUserIds();
+  const doctors = await DoctorProfile.find({
+    _id: { $in: over.map((a) => a.doctor) },
+    user: { $in: demo },
+  })
+    .select('name')
+    .lean();
+  const names = new Map(doctors.map((d) => [String(d._id), d.name]));
+  const isDemoPatient = new Set(demo.map(String));
+
+  await Promise.all(
+    over
+      .filter((a) => names.has(String(a.doctor)) && !isDemoPatient.has(String(a.patient)))
+      .map(async (a) => {
+        const { modifiedCount } = await Appointment.updateOne(
+          { _id: a._id, status: 'confirmed', end: { $lte: now } },
+          { status: 'completed', meetingUrl: '' },
+        );
+        if (modifiedCount) await notifyCompleted(a, names.get(String(a.doctor)));
+      }),
+  );
+}
+
+/**
+ * Moves on appointments whose time has passed. Run when a signed-in user calls the API, so no
+ * timer has to run (Vercel Functions have none).
+ */
+export async function sweepAppointments(now = new Date()) {
+  await expireStaleRequests(now);
+  await completeUnattendedVisits(now);
 }
 
 /**
