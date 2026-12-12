@@ -48,7 +48,7 @@ function View({ appointment }: { appointment: AppointmentDto }) {
         <div className="flex flex-wrap items-start gap-4">
           <Photo src={person.avatarUrl} name={person.name} className="size-16" />
           {/* On phones the name takes the whole row under the photo and the status. */}
-          <div className="order-last w-full min-w-0 wrap-anywhere sm:order-none sm:w-auto sm:flex-1">
+          <div className="order-last w-full min-w-0 wrap-break-word sm:order-none sm:w-auto sm:flex-1">
             <h1 className="text-2xl font-extrabold">{person.name}</h1>
             <p className="text-muted">{forPatient ? doctor.specialty : patientFacts}</p>
             {appointment.viewer === 'admin' && <p className="text-sm">with {doctor.name}</p>}

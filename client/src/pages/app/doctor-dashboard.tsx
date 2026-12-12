@@ -42,7 +42,7 @@ function Timeline({ today }: { today: AppointmentDto[] }) {
               <span className="w-20 shrink-0 font-display font-bold tabular-nums">{formatTime(a.start)}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 font-semibold">
-                  <span className="min-w-0 wrap-anywhere">{a.patient.name}</span>
+                  <span className="min-w-0 wrap-break-word">{a.patient.name}</span>
                   {a.mode === 'video' && (
                     <Video className="size-4 shrink-0 text-muted" aria-label="Video visit" />
                   )}

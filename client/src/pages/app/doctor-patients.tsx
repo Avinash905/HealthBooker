@@ -55,7 +55,7 @@ export function PatientsPage() {
             {patients.data.items.map((p) => (
               <li key={p.id} className="card flex gap-3 p-4">
                 <Photo src={p.avatarUrl} name={p.name} className="size-12" />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 wrap-break-word">
                   <p className="font-bold">{p.name}</p>
                   <p className="text-sm text-muted">
                     {[p.age && `${p.age} years`, p.gender].filter(Boolean).join(', ')}

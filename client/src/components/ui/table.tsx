@@ -27,13 +27,13 @@ export function DataTable<T>({ rows, columns, rowKey, actions, label }: Props<T>
     return (
       <ul className="grid grid-cols-1 items-start gap-3 md:grid-cols-2" aria-label={label}>
         {rows.map((row) => (
-          <li key={rowKey(row)} className="card p-4">
+          <li key={rowKey(row)} className="card min-w-0 p-4 wrap-break-word">
             <div className="font-semibold">{title!.cell(row)}</div>
-            <dl className="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 text-sm">
+            <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 text-sm">
               {rest.map((column) => (
                 <div key={column.header} className="contents">
                   <dt className="text-muted">{column.header}</dt>
-                  <dd className="min-w-0 wrap-anywhere">{column.cell(row)}</dd>
+                  <dd className="min-w-0">{column.cell(row)}</dd>
                 </div>
               ))}
             </dl>

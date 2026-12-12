@@ -191,7 +191,7 @@ function PatientDashboardView({ firstName }: { firstName: string }) {
               <h2 id="recent-title" className="mb-3 text-lg font-bold">
                 Doctors you’ve seen
               </h2>
-              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-4">
                 {recentDoctors.slice(0, 4).map((d) => (
                   <li key={d.id} className="grid grid-cols-1">
                     <DoctorCard doctor={d} />

@@ -94,6 +94,10 @@ Spec: `HealthBooker-revamp-plan.md` (v2). Branch: `revamp`. Old app is tagged `v
 - [x] Long names get their own row on phones, beside no status chip
 - [x] A failed sign-in check retries a few times by itself, and the signed-in view returns
 
+## Fix round 5: whole words on doctor cards
+- [x] Doctor cards size themselves by their own width, so ordinary words never split
+- [x] Long unbroken names wrap on the doctor page, dashboard greetings and admin cards
+
 ## Needs Avinash (not done by the build session)
 Google OAuth client, MongoDB Atlas M0, Cloudinary, Vercel project and env vars, push/PR/deploy. Steps are in the README.
 
@@ -113,4 +117,4 @@ Google OAuth client, MongoDB Atlas M0, Cloudinary, Vercel project and env vars, 
 - Not measured: Lighthouse scores (no Chrome headless run of Lighthouse was done). Main bundle is about 258 kB gzip; recharts (admin only) and the prescription PDF library load lazily.
 
 ## Verification at hand-over
-`npm run lint`, `npm run typecheck`, `npm test` (130 API + 8 component tests) and `npm run test:e2e` (56 tests, with axe on the public pages and on the signed-in patient, doctor and admin pages in light and dark) all pass. Screenshots at 320, 375, 768, 1280 and 1440 px, light and dark, showed no sideways overflow and no console errors.
+`npm run lint`, `npm run typecheck`, `npm test` (130 API + 8 component tests) and `npm run test:e2e` (57 tests, with axe on the public pages and on the signed-in patient, doctor and admin pages in light and dark) all pass. Screenshots at 320, 375, 768, 1024, 1280 and 1440 px, light and dark, showed no sideways overflow and no console errors.

@@ -93,12 +93,13 @@ function Profile({ doctor }: { doctor: DoctorDetailDto }) {
         title={`${doctor.name}, ${doctor.specialty.name} in ${doctor.clinic.city}`}
         description={`Book ${doctor.name}, ${doctor.specialty.name.toLowerCase()} with ${doctor.experienceYears} years of experience in ${doctor.clinic.city}.`}
       />
-      <div className="min-w-0 space-y-6">
-        <header className="flex flex-col gap-4 sm:flex-row sm:gap-6">
+      <div className="@container min-w-0 space-y-6">
+        {/* Beside the sidebar and the booking box this column gets narrow, so the photo goes on top. */}
+        <header className="flex flex-col gap-4 @md:flex-row @md:gap-6">
           <Photo src={doctor.avatarUrl} name={doctor.name} className="size-28 rounded-2xl sm:size-40" eager />
           <div className="min-w-0">
             <div className="flex items-start gap-2">
-              <h1 className="text-2xl font-extrabold sm:text-3xl">{doctor.name}</h1>
+              <h1 className="min-w-0 text-2xl font-extrabold wrap-break-word sm:text-3xl">{doctor.name}</h1>
               <FavoriteButton doctorId={doctor.id} name={doctor.name} />
             </div>
             <p className="font-semibold text-brand">

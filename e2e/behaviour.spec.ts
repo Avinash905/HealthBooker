@@ -143,6 +143,41 @@ test('a long name has the full row on a small phone', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+/** Words cut in two by a line break, and text that has left its card. Overflow checks see neither. */
+const brokenText = () => {
+  const found: string[] = [];
+  const walker = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let node; (node = walker.nextNode());) {
+    const parent = node.parentElement!;
+    if (parent.closest('.sr-only, option')) continue;
+    for (const word of node.textContent!.matchAll(/[^\s\-/.,]+/g)) {
+      range.setStart(node, word.index);
+      range.setEnd(node, word.index + word[0].length);
+      const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+      if (lines.size > 1) found.push(`split: ${word[0]}`);
+    }
+    const card = parent.closest('.card')?.getBoundingClientRect();
+    range.selectNodeContents(node);
+    if (card && [...range.getClientRects()].some((r) => r.right > card.right + 1)) {
+      found.push(`outside its card: ${node.textContent}`);
+    }
+  }
+  return found;
+};
+
+test('seeded names and specialties stay whole, and inside their cards', async ({ page }) => {
+  await loginAs(page, 'patient');
+  for (const path of ['/app', '/app/favorites', '/doctors', '/doctors?page=2', '/doctors?page=3']) {
+    await page.goto(path);
+    await expect(page.locator('main article').first()).toBeVisible();
+    for (const width of [1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await page.evaluate(brokenText), `${path} at ${width}`).toEqual([]);
+    }
+  }
+});
+
 for (const size of [
   { width: 1280, height: 800 },
   { width: 1366, height: 768 },

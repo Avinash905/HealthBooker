@@ -14,7 +14,7 @@ const flag = (name, fallback) => {
 const outDir = args[0];
 const base = flag('base', 'http://localhost:5173');
 const only = flag('only', '');
-const widths = flag('widths', '375,768,1280').split(',').map(Number);
+const widths = flag('widths', '375,768,1024,1280').split(',').map(Number);
 const themes = flag('themes', 'light,dark').split(',');
 mkdirSync(outDir, { recursive: true });
 

@@ -85,11 +85,12 @@ export function FavoriteButton({
 
 export function DoctorCard({ doctor }: { doctor: DoctorCardDto }) {
   return (
-    <article className="card group relative flex min-w-0 flex-col p-4 transition-colors hover:border-brand/50">
-      <div className="flex gap-4">
+    <article className="card group @container relative flex min-w-0 flex-col p-4 transition-colors hover:border-brand/50">
+      {/* Sized by the card, not the screen: in a narrow column the photo sits above the text. */}
+      <div className="flex flex-col gap-3 @min-[17rem]:flex-row @min-[17rem]:gap-4">
         <Photo src={doctor.avatarUrl} name={doctor.name} className="size-20" />
-        <div className="min-w-0 flex-1 wrap-anywhere">
-          <h3 className="pr-9 text-base leading-snug font-bold">
+        <div className="min-w-0 wrap-break-word @min-[17rem]:flex-1">
+          <h3 className="text-base leading-snug font-bold @min-[17rem]:pr-9">
             {/* The link stretches over the whole card. */}
             <Link to={`/doctors/${doctor.slug}`} className="after:absolute after:inset-0 after:rounded-card">
               {doctor.name}
@@ -105,7 +106,7 @@ export function DoctorCard({ doctor }: { doctor: DoctorCardDto }) {
         <dt className="sr-only">Clinic</dt>
         <dd className="flex min-w-0 items-start gap-1.5 text-muted">
           <MapPin className="mt-1 size-3.5 shrink-0" aria-hidden />
-          <span className="min-w-0 wrap-anywhere">
+          <span className="min-w-0 wrap-break-word">
             {doctor.clinic.name}, {doctor.clinic.city}
           </span>
         </dd>

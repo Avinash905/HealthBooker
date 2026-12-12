@@ -93,7 +93,7 @@ function HeroDoctors({ featured }: { featured: ReturnType<typeof useFeatured> })
             {doctor ? (
               <Link
                 to={`/doctors/${doctor.slug}`}
-                className="card flex w-full flex-col items-center p-3 text-center shadow-pop transition-colors hover:border-brand sm:p-4"
+                className="card flex w-full min-w-0 flex-col items-center p-3 text-center shadow-pop transition-colors hover:border-brand sm:p-4"
               >
                 <Photo
                   src={doctor.avatarUrl}
@@ -101,7 +101,7 @@ function HeroDoctors({ featured }: { featured: ReturnType<typeof useFeatured> })
                   eager
                   className="aspect-square h-auto w-full max-w-36 rounded-2xl"
                 />
-                <span className="mt-2.5 font-display text-sm leading-snug font-bold text-balance sm:text-base">
+                <span className="mt-2.5 max-w-full font-display text-sm leading-snug font-bold text-balance wrap-break-word sm:text-base">
                   {doctor.name}
                 </span>
                 <span className="mt-0.5 text-xs text-muted sm:text-sm">{doctor.specialty.name}</span>
