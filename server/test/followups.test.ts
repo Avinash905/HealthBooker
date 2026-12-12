@@ -115,6 +115,124 @@ describe('expired requests', () => {
   });
 });
 
+describe('test payments on visits that are called off', () => {
+  async function world() {
+    const patient = await createUser();
+    const { account, doctor } = await createDoctor();
+    const admin = await createUser({ role: 'admin' });
+    const paid = (start: Date, status = 'confirmed') =>
+      makeAppointment(patient._id, doctor._id, start, { status, paymentStatus: 'paid_test' });
+    return { patient, account, doctor, admin, paid };
+  }
+  type World = Awaited<ReturnType<typeof world>>;
+  const payment = async (id: unknown) => (await Appointment.findById(id))?.paymentStatus;
+  const why = { reason: 'Cannot make it' };
+
+  const callOffs: [string, string, (w: World, id: string) => Promise<{ status: number }>][] = [
+    [
+      'the patient cancels',
+      'confirmed',
+      async (w, id) => (await signedIn(w.patient)).post(`/api/v1/appointments/${id}/cancel`).send(why),
+    ],
+    [
+      'the doctor cancels',
+      'confirmed',
+      async (w, id) => (await signedIn(w.account)).post(`/api/v1/appointments/${id}/cancel`).send(why),
+    ],
+    [
+      'the doctor declines',
+      'pending',
+      async (w, id) => (await signedIn(w.account)).post(`/api/v1/appointments/${id}/decline`).send(why),
+    ],
+    [
+      'an admin cancels',
+      'confirmed',
+      async (w, id) => (await signedIn(w.admin)).post(`/api/v1/appointments/${id}/cancel`).send(why),
+    ],
+    [
+      'an admin suspends the doctor',
+      'confirmed',
+      async (w) =>
+        (await signedIn(w.admin))
+          .patch(`/api/v1/admin/doctors/${w.doctor.id}`)
+          .send({ approvalStatus: 'suspended' }),
+    ],
+    [
+      'an admin suspends the doctor’s account',
+      'confirmed',
+      async (w) =>
+        (await signedIn(w.admin)).patch(`/api/v1/admin/users/${w.account.id}`).send({ status: 'suspended' }),
+    ],
+    [
+      'an admin suspends the patient’s account',
+      'pending',
+      async (w) =>
+        (await signedIn(w.admin)).patch(`/api/v1/admin/users/${w.patient.id}`).send({ status: 'suspended' }),
+    ],
+    [
+      'an admin takes the doctor role away',
+      'confirmed',
+      async (w) =>
+        (await signedIn(w.admin)).patch(`/api/v1/admin/users/${w.account.id}`).send({ role: 'patient' }),
+    ],
+  ];
+
+  it.each(callOffs)('is refunded when %s', async (_label, status, callOff) => {
+    const w = await world();
+    const visit = await w.paid(slotAt(3), status);
+    expect((await callOff(w, visit.id)).status).toBeLessThan(300);
+    expect((await Appointment.findById(visit._id))?.status).toMatch(/^(cancelled|declined)$/);
+    expect(await payment(visit._id)).toBe('refunded_test');
+  });
+
+  it.each([
+    ['the doctor profile', (w: World) => `/api/v1/admin/doctors/${w.doctor.id}`],
+    ['the doctor’s account', (w: World) => `/api/v1/admin/users/${w.account.id}`],
+  ])('is mentioned in the notice when an admin deletes %s', async (_label, url) => {
+    const w = await world();
+    await w.paid(slotAt(3));
+    expect((await (await signedIn(w.admin)).delete(url(w))).status).toBe(204);
+    const note = await Notification.findOne({ user: w.patient._id, type: 'cancelled' });
+    expect(note?.body).toContain('Your test payment was refunded.');
+  });
+
+  it('stays paid through a move, a completed visit and a no-show', async () => {
+    const w = await world();
+    const moved = await w.paid(slotAt(3));
+    const done = await w.paid(hoursFromNow(-3));
+    const missed = await w.paid(hoursFromNow(-5));
+    const res = await (
+      await signedIn(w.patient)
+    )
+      .post(`/api/v1/appointments/${moved.id}/reschedule`)
+      .send({ start: slotAt(4, '11:00').toISOString() });
+    expect(res.status).toBe(200);
+    const doctor = await signedIn(w.account);
+    expect((await doctor.post(`/api/v1/appointments/${done.id}/complete`)).status).toBe(200);
+    expect((await doctor.post(`/api/v1/appointments/${missed.id}/no-show`)).status).toBe(200);
+    for (const visit of [moved, done, missed]) expect(await payment(visit._id)).toBe('paid_test');
+  });
+
+  it('leaves an unpaid visit unpaid', async () => {
+    const w = await world();
+    const visit = await makeAppointment(w.patient._id, w.doctor._id, slotAt(3));
+    await (await signedIn(w.patient)).post(`/api/v1/appointments/${visit.id}/cancel`).send(why);
+    expect(await payment(visit._id)).toBe('pay_at_clinic');
+  });
+
+  it('is already true of the demo data', async () => {
+    await resetDemoData();
+    const off = ['cancelled', 'declined', 'expired'] as const;
+    const calledOff = { status: { $in: [...off] } };
+    expect(await Appointment.countDocuments({ ...calledOff, paymentStatus: 'paid_test' })).toBe(0);
+    expect(
+      await Appointment.countDocuments({ ...calledOff, paymentStatus: 'refunded_test' }),
+    ).toBeGreaterThan(0);
+    const elsewhere = { status: { $nin: [...off] }, paymentStatus: 'refunded_test' as const };
+    expect(await Appointment.countDocuments(elsewhere)).toBe(0);
+  });
+});
+
 describe('deleting an account', () => {
   it('removes contact messages sent with the address typed in any letter case', async () => {
     const real = await createUser({ email: 'zubin.q+visit@qa-test.example' });

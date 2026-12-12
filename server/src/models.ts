@@ -9,6 +9,7 @@ import {
   SPECIALTY_ICONS,
   USER_STATUSES,
   VISIT_MODES,
+  type PaymentStatus,
 } from '@healthbooker/shared';
 import mongoose, { Schema, type HydratedDocument, type InferSchemaType, type Types } from 'mongoose';
 
@@ -91,6 +92,14 @@ const doctorProfileSchema = new Schema(
   { timestamps: true },
 );
 
+/**
+ * A visit that was called off, or never accepted, gives its test payment back. Visits that were
+ * due to happen (completed, no-show) or still are stay paid.
+ */
+const CALLED_OFF = ['cancelled', 'declined', 'expired'];
+export const paymentAfter = (status: string, payment: PaymentStatus): PaymentStatus =>
+  payment === 'paid_test' && CALLED_OFF.includes(status) ? 'refunded_test' : payment;
+
 const appointmentSchema = new Schema(
   {
     patient: ref('User'),
@@ -141,6 +150,10 @@ appointmentSchema.pre('validate', function () {
   const first = Math.floor(this.start.getTime() / 60_000);
   const last = Math.ceil(this.end.getTime() / 60_000);
   this.minutes = Array.from({ length: Math.max(0, last - first) }, (_, i) => first + i) as never;
+});
+// Runs on every save, so no route that calls a visit off has to remember the money.
+appointmentSchema.pre('validate', function () {
+  this.paymentStatus = paymentAfter(this.status, this.paymentStatus);
 });
 appointmentSchema.index({ doctor: 1, status: 1, start: 1 });
 appointmentSchema.index({ patient: 1, status: 1, start: 1 });

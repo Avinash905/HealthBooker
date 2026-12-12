@@ -157,14 +157,28 @@ test('focus moves to the heading when an action uses up its button', async ({ pa
   await confirm('Cancel appointment');
   await expect(heading).toBeFocused();
 
+  // A visit waiting to be closed has to be in the past, which the app can't book. So this one
+  // is made for the browser: a real past visit, served as still open until it is completed.
+  let completed = false;
+  await page.route('**/api/v1/appointments?*', async (route) => {
+    const response = await route.fetch();
+    const list = await response.json();
+    const [visit] = list.items;
+    const actions = Object.fromEntries(Object.keys(visit.actions).map((key) => [key, false]));
+    visit.status = completed ? 'completed' : 'confirmed';
+    visit.actions = { ...actions, canComplete: !completed };
+    await route.fulfill({ response, json: { ...list, items: [visit], total: 1, pages: 1 } });
+  });
+  await page.route('**/api/v1/appointments/*/complete', (route) => {
+    completed = true;
+    return route.fulfill({ json: {} });
+  });
   await page.goto('/app/appointments?tab=past');
-  const complete = page.getByRole('button', { name: 'Mark completed', exact: true });
-  await expect(page.getByTestId('appointment-card').first()).toBeVisible();
-  if (await complete.count()) {
-    await press('Mark completed');
-    await confirm('Mark completed');
-    await expect(heading).toBeFocused();
-  }
+  await press('Mark completed');
+  await confirm('Mark completed');
+  await expect(page.getByRole('button', { name: 'Mark completed' })).toHaveCount(0);
+  await expect(heading).toBeFocused();
+  expect(completed).toBe(true);
 });
 
 test('the phone search opens ready to type', async ({ page }) => {

@@ -29,7 +29,9 @@ export async function deleteDoctorProfile(profileId: ObjectId, { namedInNotices 
   const profile = await DoctorProfile.findById(profileId);
   if (!profile) return;
 
-  const appointments = await Appointment.find({ doctor: profile._id }).select('patient start status').lean();
+  const appointments = await Appointment.find({ doctor: profile._id })
+    .select('patient start status paymentStatus')
+    .lean();
   await deleteAppointments(appointments.map((a) => a._id));
 
   const now = new Date();
@@ -38,7 +40,8 @@ export async function deleteDoctorProfile(profileId: ObjectId, { namedInNotices 
       await notify(a.patient, {
         type: 'cancelled',
         title: 'Appointment cancelled',
-        body: `${namedInNotices ? `Dr. ${profile.name}` : 'Your doctor'} is no longer on HealthBooker, so your visit on ${formatWhen(a.start)} was cancelled.`,
+        // The visit is removed with the profile, so this is the only place to say so.
+        body: `${namedInNotices ? `Dr. ${profile.name}` : 'Your doctor'} is no longer on HealthBooker, so your visit on ${formatWhen(a.start)} was cancelled.${a.paymentStatus === 'paid_test' ? ' Your test payment was refunded.' : ''}`,
         link: '/doctors',
       });
     }

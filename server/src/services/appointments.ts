@@ -4,6 +4,7 @@ import { badRequest, conflict, isDuplicateKeyError, notFound } from '../errors';
 import {
   Appointment,
   DoctorProfile,
+  paymentAfter,
   Review,
   type AppointmentDoc,
   User,
@@ -34,11 +35,13 @@ async function expireStaleRequests(now: Date) {
     .lean();
   await Promise.all(
     stale.map(async ({ _id, patient, doctor, start, paymentStatus }) => {
-      const refund = paymentStatus === 'paid_test';
+      // Written directly, so the model's rule is applied here by hand.
+      const payment = paymentAfter('expired', paymentStatus);
+      const refund = payment !== paymentStatus;
       // Only the request that changes the status sends the notice.
       const { modifiedCount } = await Appointment.updateOne(
         { _id, status: 'pending' },
-        { status: 'expired', ...(refund ? { paymentStatus: 'refunded_test' } : {}) },
+        { status: 'expired', paymentStatus: payment },
       );
       if (!modifiedCount) return;
       const profile = await DoctorProfile.findById(doctor).select('name').lean();

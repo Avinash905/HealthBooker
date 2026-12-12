@@ -109,4 +109,4 @@ Google OAuth client, MongoDB Atlas M0, Cloudinary, Vercel project and env vars, 
 - Not measured: Lighthouse scores (no Chrome headless run of Lighthouse was done). Main bundle is about 258 kB gzip; recharts (admin only) and the prescription PDF library load lazily.
 
 ## Verification at hand-over
-`npm run lint`, `npm run typecheck`, `npm test` (117 API + 8 component tests) and `npm run test:e2e` (52 tests, with axe on the public pages and on the signed-in patient, doctor and admin pages in light and dark) all pass. Screenshots at 320, 375, 768, 1280 and 1440 px, light and dark, showed no sideways overflow and no console errors.
+`npm run lint`, `npm run typecheck`, `npm test` (130 API + 8 component tests) and `npm run test:e2e` (52 tests, with axe on the public pages and on the signed-in patient, doctor and admin pages in light and dark) all pass. Screenshots at 320, 375, 768, 1280 and 1440 px, light and dark, showed no sideways overflow and no console errors.
