@@ -16,6 +16,7 @@ import { BrowseLayout } from '@/layouts/browse-layout';
 import { GuestOnly, RequireAuth, RequireRole } from '@/layouts/guards';
 import { PublicLayout } from '@/layouts/public-layout';
 import { useFocusOnNavigate, useRescueFocus } from '@/lib/focus';
+import { useRecoverSignIn } from '@/lib/hooks';
 import { useTheme } from '@/lib/theme';
 import { HomePage } from '@/pages/public/home';
 
@@ -33,6 +34,7 @@ function Root() {
   const navigation = useNavigation();
   useFocusOnNavigate();
   useRescueFocus();
+  useRecoverSignIn();
   return (
     <>
       {navigation.state === 'loading' && (

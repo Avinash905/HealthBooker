@@ -42,12 +42,19 @@ function Timeline({ today }: { today: AppointmentDto[] }) {
               <span className="w-20 shrink-0 font-display font-bold tabular-nums">{formatTime(a.start)}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 font-semibold">
-                  {a.patient.name}
-                  {a.mode === 'video' && <Video className="size-4 text-muted" aria-label="Video visit" />}
+                  <span className="min-w-0 wrap-anywhere">{a.patient.name}</span>
+                  {a.mode === 'video' && (
+                    <Video className="size-4 shrink-0 text-muted" aria-label="Video visit" />
+                  )}
                 </span>
                 <span className="block truncate text-sm text-muted">{a.reason}</span>
+                <span className="mt-1 block sm:hidden">
+                  <StatusPill status={a.status} />
+                </span>
               </span>
-              <StatusPill status={a.status} />
+              <span className="hidden sm:block">
+                <StatusPill status={a.status} />
+              </span>
             </Link>
           </li>
         );

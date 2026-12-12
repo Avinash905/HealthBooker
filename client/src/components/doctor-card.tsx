@@ -88,7 +88,7 @@ export function DoctorCard({ doctor }: { doctor: DoctorCardDto }) {
     <article className="card group relative flex min-w-0 flex-col p-4 transition-colors hover:border-brand/50">
       <div className="flex gap-4">
         <Photo src={doctor.avatarUrl} name={doctor.name} className="size-20" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 wrap-anywhere">
           <h3 className="pr-9 text-base leading-snug font-bold">
             {/* The link stretches over the whole card. */}
             <Link to={`/doctors/${doctor.slug}`} className="after:absolute after:inset-0 after:rounded-card">

@@ -90,6 +90,10 @@ Spec: `HealthBooker-revamp-plan.md` (v2). Branch: `revamp`. Old app is tagged `v
 - [x] Real patients' visits to made-up doctors complete themselves; expired requests notify and refund
 - [x] Deletion, demo counts, demo reset, print sheet, focus, phone search and proxy trust
 
+## Fix round 4: final QA items
+- [x] Long names get their own row on phones, beside no status chip
+- [x] A failed sign-in check retries a few times by itself, and the signed-in view returns
+
 ## Needs Avinash (not done by the build session)
 Google OAuth client, MongoDB Atlas M0, Cloudinary, Vercel project and env vars, push/PR/deploy. Steps are in the README.
 
@@ -109,4 +113,4 @@ Google OAuth client, MongoDB Atlas M0, Cloudinary, Vercel project and env vars, 
 - Not measured: Lighthouse scores (no Chrome headless run of Lighthouse was done). Main bundle is about 258 kB gzip; recharts (admin only) and the prescription PDF library load lazily.
 
 ## Verification at hand-over
-`npm run lint`, `npm run typecheck`, `npm test` (130 API + 8 component tests) and `npm run test:e2e` (52 tests, with axe on the public pages and on the signed-in patient, doctor and admin pages in light and dark) all pass. Screenshots at 320, 375, 768, 1280 and 1440 px, light and dark, showed no sideways overflow and no console errors.
+`npm run lint`, `npm run typecheck`, `npm test` (130 API + 8 component tests) and `npm run test:e2e` (56 tests, with axe on the public pages and on the signed-in patient, doctor and admin pages in light and dark) all pass. Screenshots at 320, 375, 768, 1280 and 1440 px, light and dark, showed no sideways overflow and no console errors.

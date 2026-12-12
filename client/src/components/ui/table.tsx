@@ -33,7 +33,7 @@ export function DataTable<T>({ rows, columns, rowKey, actions, label }: Props<T>
               {rest.map((column) => (
                 <div key={column.header} className="contents">
                   <dt className="text-muted">{column.header}</dt>
-                  <dd className="min-w-0">{column.cell(row)}</dd>
+                  <dd className="min-w-0 wrap-anywhere">{column.cell(row)}</dd>
                 </div>
               ))}
             </dl>

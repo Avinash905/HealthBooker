@@ -29,7 +29,7 @@ export function AppointmentCard({
         <Photo src={person.avatarUrl} name={person.name} className="size-12 sm:size-14" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-            <h3 className="font-bold">
+            <h3 className="min-w-0 font-bold wrap-anywhere">
               <Link to={appointmentLink(appointment)} className="rounded hover:text-brand hover:underline">
                 {person.name}
               </Link>

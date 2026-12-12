@@ -2,7 +2,7 @@ import type { PublicConfig, Role, SessionUser, SpecialtyDto } from '@healthbooke
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { api } from './api';
+import { api, ApiError } from './api';
 
 /**
  * `user` is null both when signed out and when the check itself failed, so public pages just show.
@@ -11,8 +11,18 @@ import { api } from './api';
 export function useAuth() {
   const query = useQuery({
     queryKey: ['me'],
-    queryFn: async () => (await api.get<{ user: SessionUser | null }>('/auth/me')).user,
+    queryFn: async () => {
+      try {
+        return (await api.get<{ user: SessionUser | null }>('/auth/me')).user;
+      } catch (error) {
+        // A refusal is an answer: signed out. Anything else means we still don't know.
+        if (error instanceof ApiError && error.status === 401) return null;
+        throw error;
+      }
+    },
     staleTime: 60_000,
+    // The first failure shows the page at once; useRecoverSignIn asks again in the background.
+    retry: false,
     // Layouts and cards mount and unmount with the page; that must not re-send a failed request.
     retryOnMount: false,
   });
@@ -23,8 +33,27 @@ export function useAuth() {
     failed: query.data === undefined && query.isFetched,
     isFetching: query.isFetching,
     error: query.error,
+    failures: query.errorUpdateCount,
     refetch: query.refetch,
   };
+}
+
+// Waits before asking again, after each failure. Then it stops until the person asks, or comes
+// back to the tab.
+const SIGN_IN_WAITS_MS = [1_000, 4_000, 15_000];
+
+/** Mount once. Re-sends a sign-in check that got no answer, a few times and further apart. */
+export function useRecoverSignIn() {
+  const { error, failures, refetch } = useAuth();
+  useEffect(() => {
+    if (!(error instanceof ApiError)) return;
+    // Only where the next answer could differ: no connection, "slow down", or a server fault.
+    if (error.status !== 0 && error.status !== 429 && error.status < 500) return;
+    const wait = SIGN_IN_WAITS_MS[failures - 1];
+    if (wait === undefined) return;
+    const timer = setTimeout(() => void refetch(), Math.max(wait, error.retryAfter * 1000));
+    return () => clearTimeout(timer);
+  }, [error, failures, refetch]);
 }
 
 export const homeFor = (role: Role) => (role === 'admin' ? '/admin' : '/app');

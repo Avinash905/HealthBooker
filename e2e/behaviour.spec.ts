@@ -80,6 +80,69 @@ for (const status of [500, 429, 'offline'] as const) {
   });
 }
 
+for (const status of [500, 429] as const) {
+  test(`a signed-in view comes back by itself after a brief ${status}`, async ({ page }) => {
+    await loginAs(page, 'patient');
+    // A 500 fails twice; a 429 once, and says how long to wait.
+    const failures = status === 500 ? 2 : 1;
+    const asked: number[] = [];
+    await page.route('**/api/v1/auth/me', (route) => {
+      asked.push(Date.now());
+      if (asked.length > failures) return route.continue();
+      return route.fulfill({
+        status,
+        headers: status === 429 ? { 'Retry-After': '3' } : {},
+        json: { error: { code: 'NO', message: 'The server said no.' } },
+      });
+    });
+    await page.goto('/doctors/dr-ananya-rao');
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Log in to book' })).toBeVisible();
+    await heading.evaluate((el) => (el.dataset.kept = 'yes'));
+
+    await expect(page.getByRole('link', { name: 'Dashboard' })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('link', { name: 'Log in to book' })).toHaveCount(0);
+    // The same heading: the page was never rebuilt.
+    await expect(heading).toHaveAttribute('data-kept', 'yes');
+    expect(asked).toHaveLength(failures + 1);
+    expect(asked[1]! - asked[0]!).toBeGreaterThan(status === 429 ? 2500 : 800);
+    if (status === 500) expect(asked[2]! - asked[1]!).toBeGreaterThan(3500);
+
+    // The sidebar is back with the next page.
+    await page.getByRole('link', { name: 'Find doctors' }).first().click();
+    await expect(page.getByRole('link', { name: 'Favorites' })).toBeVisible();
+  });
+}
+
+test('a refused sign-in check means signed out, and is not asked again', async ({ page }) => {
+  const calls = await breakSignInCheck(page, 401);
+  await page.goto('/app');
+  await expect(page).toHaveURL(/\/login/);
+  await page.waitForTimeout(3000);
+  expect(calls.count).toBe(1);
+});
+
+test('a long name has the full row on a small phone', async ({ page }) => {
+  const longName = 'Venkatanarasimharajuvaripeta';
+  await loginAs(page, 'patient');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.route('**/api/v1/appointments**', async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    await route.fulfill({ response, body: body.replace(/"name":"Dr\. [^"]*"/g, `"name":"${longName}"`) });
+  });
+  await page.goto('/app/appointments');
+  const card = page.getByTestId('appointment-card').first();
+  await card.getByRole('link', { name: longName }).click();
+  const heading = page.getByRole('heading', { level: 1, name: longName });
+  const chip = page.getByText(/^(Pending|Confirmed)$/).first();
+  const [name, badge] = [await heading.boundingBox(), await chip.boundingBox()];
+  expect(name!.y).toBeGreaterThanOrEqual(badge!.y + badge!.height);
+  expect(name!.x + name!.width).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 for (const size of [
   { width: 1280, height: 800 },
   { width: 1366, height: 768 },

@@ -1,11 +1,14 @@
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  /** Seconds the server asked us to wait, from `Retry-After`. 0 when it didn't say. */
+  readonly retryAfter: number;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, retryAfter = 0) {
     super(message);
     this.status = status;
     this.code = code;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -33,6 +36,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       response.status,
       data?.error?.code ?? 'ERROR',
       data?.error?.message ?? 'Something went wrong. Please try again.',
+      Number(response.headers.get('Retry-After')) || 0,
     );
   }
   return data as T;

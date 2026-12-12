@@ -87,7 +87,7 @@ export function ApplicationsPage() {
                         className="size-12 rounded-full"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="font-bold">
+                        <p className="font-bold wrap-anywhere">
                           {a.applicant.name} {a.applicant.isDemo && <Badge tone="warn">Demo</Badge>}
                         </p>
                         <p className="text-sm [overflow-wrap:anywhere] text-muted">{a.applicant.email}</p>
