@@ -91,7 +91,7 @@ describe('avatars', () => {
       .select('avatarUrl')
       .lean();
     expect(withUrl.length).toBeGreaterThan(90);
-    for (const user of withUrl) expect(user.avatarUrl).toMatch(/^\/api\/v1\/avatars\/[\w-]+\.svg$/);
+    for (const user of withUrl) expect(user.avatarUrl).toMatch(/^\/api\/v1\/avatars\/[fmx]-[\w-]+\.svg$/);
     // Some patients have no picture on purpose, so the initials fallback stays visible.
     expect(await User.countDocuments({ seeded: true, role: 'patient', avatarUrl: '' })).toBeGreaterThan(0);
   });
@@ -104,6 +104,12 @@ describe('avatars', () => {
     expect(Buffer.from(ok.body).toString().startsWith('<svg')).toBe(true);
     const again = await request(app).get('/api/v1/avatars/doctor-3.svg');
     expect(Buffer.from(again.body).equals(Buffer.from(ok.body))).toBe(true);
+    // The gender prefix changes the picture; an unknown prefix is treated as neutral and still works.
+    const woman = await request(app).get('/api/v1/avatars/f-doctor-3.svg');
+    const man = await request(app).get('/api/v1/avatars/m-doctor-3.svg');
+    expect(woman.status).toBe(200);
+    expect(Buffer.from(woman.body).equals(Buffer.from(man.body))).toBe(false);
+    expect((await request(app).get('/api/v1/avatars/q-doctor-3.svg')).status).toBe(200);
     expect((await request(app).get('/api/v1/avatars/%3Cscript%3E.svg')).status).toBe(404);
     expect((await request(app).get('/api/v1/avatars/doctor-3.png')).status).toBe(404);
   });

@@ -98,7 +98,7 @@ export async function resetDemoData(now = new Date()) {
       authProvider: 'demo',
       onboarded: true,
       seeded: true,
-      avatarUrl: avatarPath(key.replace(/[^A-Za-z0-9]+/g, '-')),
+      avatarUrl: avatarPath(key.replace(/[^A-Za-z0-9]+/g, '-'), fields.gender),
       createdAt: created,
       updatedAt: created,
       ...fields,
