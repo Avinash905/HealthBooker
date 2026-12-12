@@ -19,6 +19,7 @@ import { env } from '../env';
 import { notFound, parse } from '../errors';
 import { limit } from '../middleware';
 import { Appointment, ContactMessage, DoctorProfile, Review, Specialty, User } from '../models';
+import { AVATAR_SEED, avatarSvg } from '../services/avatar';
 import { escapeRegex, notifyAdmins, pageParams, paginated, queryString } from '../services/common';
 import {
   DOCTOR_POPULATE,
@@ -94,6 +95,15 @@ async function findPublicDoctor(slug: string) {
 
 export function publicRouter() {
   const router = Router();
+
+  router.get('/avatars/:file', (req, res) => {
+    const match = /^(.+)\.svg$/.exec(req.params.file ?? '');
+    if (!match || !AVATAR_SEED.test(match[1]!)) throw notFound();
+    res
+      .type('image/svg+xml')
+      .set('Cache-Control', 'public, max-age=31536000, immutable')
+      .send(avatarSvg(match[1]!));
+  });
 
   router.get('/config', (_req, res) => {
     const config: PublicConfig = {

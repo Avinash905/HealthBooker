@@ -99,7 +99,8 @@ export function AboutPage() {
       <ul>
         <li>The software works: sign-in, booking, notifications, reviews and the admin tools.</li>
         <li>
-          The doctors, patients, clinics and reviews are made up. Photos are stock placeholder portraits.
+          The doctors, patients, clinics and reviews are made up. Avatars are illustrations, not photos of
+          real people.
         </li>
         <li>No payments happen and no medical advice is given.</li>
       </ul>

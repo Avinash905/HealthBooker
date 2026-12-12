@@ -32,7 +32,7 @@ function Reminder({ data }: { data: PatientDashboard }) {
         {formatWhen(soon.start).replace(/^(Today|Tomorrow)/, (m) => m.toLowerCase())}
         {soon.mode === 'video' ? ' on video.' : ` at ${soon.doctor.clinic.name}.`}
       </p>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <JoinVideoButton appointment={soon} />
         <Button asChild size="sm" variant="outline">
           <Link to={appointmentLink(soon)}>View details</Link>

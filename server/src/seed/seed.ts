@@ -17,6 +17,7 @@ import {
   Specialty,
   User,
 } from '../models';
+import { avatarPath } from '../services/avatar';
 import { formatWhen, recomputeRating, slugify } from '../services/common';
 import { generateSlots, type Schedule } from '../services/slots';
 import {
@@ -47,10 +48,6 @@ const WEEK_PATTERNS = [
 ];
 /** The demo doctor works long days, every day, so the demo always has something to show. */
 const DEMO_HOURS = range([0, 1, 2, 3, 4, 5, 6], ['08:00', '13:00'], ['14:00', '22:00']);
-
-function portrait(gender: 'female' | 'male', index: number) {
-  return `https://randomuser.me/api/portraits/${gender === 'female' ? 'women' : 'men'}/${index}.jpg`;
-}
 
 interface SeedDoctor extends Schedule {
   _id: Types.ObjectId;
@@ -101,6 +98,7 @@ export async function resetDemoData(now = new Date()) {
       authProvider: 'demo',
       onboarded: true,
       seeded: true,
+      avatarUrl: avatarPath(key.replace(/[^A-Za-z0-9]+/g, '-')),
       createdAt: created,
       updatedAt: created,
       ...fields,
@@ -131,7 +129,6 @@ export async function resetDemoData(now = new Date()) {
       gender,
       city,
       phone: phone(),
-      avatarUrl: portrait(gender, 10 + i),
     });
     const languages = [
       ...new Set([
@@ -210,7 +207,6 @@ export async function resetDemoData(now = new Date()) {
     city: 'Bengaluru',
     phone: '+91 90000 00001',
     dateOfBirth: '1994-04-18',
-    avatarUrl: portrait('male', 75),
   });
   const demoPatient: SeedPerson = { _id: demoPatientId, name: 'Aarav Sharma' };
 
@@ -228,7 +224,8 @@ export async function resetDemoData(now = new Date()) {
       city: pick(CITIES),
       phone: phone(),
       dateOfBirth: dob(),
-      avatarUrl: i % 3 === 0 ? '' : portrait(gender, (i % 40) + 50),
+      // A few have no picture, so the initials fallback is always on show.
+      ...(i % 6 === 0 ? { avatarUrl: '' } : {}),
     });
     patients.push({ _id: id, name: `${first} ${last}` });
   }
@@ -242,7 +239,6 @@ export async function resetDemoData(now = new Date()) {
     isDemo: true,
     gender: 'female',
     city: 'Mumbai',
-    avatarUrl: portrait('female', 65),
   });
 
   // ---- Doctor applications: 5 waiting, 2 rejected ----

@@ -42,6 +42,7 @@ Real people sign in with Google. The demo data resets itself every day and from 
 ## Tech
 
 - **Client:** React 19, Vite 8, TypeScript 6, Tailwind CSS 4, React Router 8, TanStack Query, React Hook Form with zod, Radix primitives, Recharts, motion, `@react-pdf/renderer`
+- **Avatars:** illustrated (DiceBear Lorelei, CC0), drawn by the server from a seed. No stock photos of real people.
 - **Server:** Node, Express 5, Mongoose 9, zod 4, helmet, rate limiting, signed session cookie (`jose`), `google-auth-library`, Cloudinary for photos
 - **Shared:** one package of zod schemas, types and IST time helpers used by both sides
 - **Tests:** Vitest and Supertest (API, with Google verification mocked), Testing Library (components), Playwright with axe (end to end)

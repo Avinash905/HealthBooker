@@ -90,9 +90,11 @@ export function ApplicationsPage() {
                         <p className="font-bold">
                           {a.applicant.name} {a.applicant.isDemo && <Badge tone="warn">Demo</Badge>}
                         </p>
-                        <p className="text-sm text-muted">{a.applicant.email}</p>
+                        <p className="text-sm [overflow-wrap:anywhere] text-muted">{a.applicant.email}</p>
                       </div>
-                      <span className="text-sm text-muted">Sent {formatDate(a.submittedAt)}</span>
+                      <span className="w-full text-sm text-muted sm:w-auto">
+                        Sent {formatDate(a.submittedAt)}
+                      </span>
                     </div>
                     <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
                       <Row label="Specialty">{a.specialtyName}</Row>

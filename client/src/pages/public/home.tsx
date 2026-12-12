@@ -101,7 +101,10 @@ function HeroDoctors({ doctors }: { doctors: DoctorCardDto[] | undefined }) {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={{ delay: 0.35 + i * 0.22, type: 'spring', stiffness: 320, damping: 20 }}
                   >
-                    <SlotChip start={doctor.nextSlot} className="shadow-pop" />
+                    <SlotChip
+                      start={doctor.nextSlot}
+                      className="rounded-xl whitespace-normal shadow-pop sm:rounded-full sm:whitespace-nowrap"
+                    />
                   </motion.span>
                 )}
               </Link>
@@ -157,13 +160,15 @@ function SpecialtyGrid() {
             <li key={s.id}>
               <Link
                 to={`/specialties/${s.slug}`}
-                className="group flex items-center gap-3 rounded-card py-2.5 sm:px-2 hover:bg-sunken"
+                className="group flex flex-col items-start gap-2 rounded-card px-1 py-2.5 hover:bg-sunken sm:flex-row sm:items-center sm:gap-3 sm:px-2"
               >
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-card bg-soft text-soft-ink transition-colors group-hover:bg-brand group-hover:text-brand-ink">
                   <SpecialtyIcon name={s.icon} className="size-6" />
                 </span>
-                <span className="min-w-0">
-                  <span className="block text-sm leading-snug font-bold sm:text-base">{s.name}</span>
+                <span className="min-w-0 max-w-full">
+                  <span className="block text-sm leading-snug font-bold [overflow-wrap:anywhere] sm:text-base">
+                    {s.name}
+                  </span>
                   <span className="block text-sm text-muted">
                     {s.doctorCount} {s.doctorCount === 1 ? 'doctor' : 'doctors'}
                   </span>

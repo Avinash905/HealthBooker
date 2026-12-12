@@ -141,14 +141,19 @@ function Agenda({ days, items, daysOff }: WeekProps) {
                         {formatTime(a.start)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 truncate font-semibold">
-                          {a.patient.name}
+                        <span className="flex items-center gap-1.5 font-semibold">
+                          <span className="min-w-0 truncate">{a.patient.name}</span>
                           {a.mode === 'video' && (
-                            <Video className="size-4 text-muted" aria-label="Video visit" />
+                            <Video className="size-4 shrink-0 text-muted" aria-label="Video visit" />
                           )}
                         </span>
+                        <span className="mt-1 block sm:hidden">
+                          <StatusPill status={a.status} />
+                        </span>
                       </span>
-                      <StatusPill status={a.status} />
+                      <span className="hidden sm:block">
+                        <StatusPill status={a.status} />
+                      </span>
                     </Link>
                   </li>
                 ))}

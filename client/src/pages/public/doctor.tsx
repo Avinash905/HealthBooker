@@ -168,12 +168,15 @@ function Profile({ doctor }: { doctor: DoctorDetailDto }) {
         </aside>
       ) : (
         <>
-          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <div className="min-w-0">
-              <p className="font-display font-bold">{formatFee(doctor.fee)}</p>
-              <SlotChip start={doctor.nextSlot} className="max-w-full truncate" />
-            </div>
-            <Button variant="accent" size="lg" onClick={() => setSheetOpen(true)}>
+          <div className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <SlotChip start={doctor.nextSlot} className="order-first max-w-full" />
+            <p className="font-display text-lg font-bold">{formatFee(doctor.fee)}</p>
+            <Button
+              variant="accent"
+              size="lg"
+              className="flex-1 sm:flex-none"
+              onClick={() => setSheetOpen(true)}
+            >
               Book appointment
             </Button>
           </div>

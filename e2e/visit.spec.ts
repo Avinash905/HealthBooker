@@ -9,12 +9,15 @@ test('patient reschedules a visit, then reviews a finished one', async ({ page }
   await expect(next.first()).toBeVisible();
   const before = await next.first().innerText();
   await next.first().getByRole('button', { name: 'Reschedule' }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('group', { name: 'Choose a day' })
-    .getByRole('button')
-    .nth(2)
-    .click();
+  // Walk the date strip until a day with an open time turns up, so the test does not depend on today's date.
+  const days = page.getByRole('dialog').getByRole('group', { name: 'Choose a day' }).getByRole('button');
+  const open = page.getByRole('dialog').getByTestId('open-slot');
+  await expect(days.first()).toBeVisible();
+  for (let i = 1; i < (await days.count()); i++) {
+    await days.nth(i).click();
+    await page.waitForTimeout(400);
+    if ((await open.count()) > 0) break;
+  }
   await page.getByRole('dialog').getByTestId('open-slot').first().click();
   await page
     .getByRole('dialog')

@@ -86,7 +86,7 @@ function Editor({ profile }: { profile: DoctorOwnProfile }) {
 
   return (
     <div className="space-y-4">
-      <Card className="p-5">
+      <Card className="p-4 sm:p-5">
         <h2 className="text-lg font-bold">Weekly hours</h2>
         <p className="mt-1 text-sm text-muted">
           Add a second set of hours on a day to leave a break in between.
@@ -107,15 +107,15 @@ function Editor({ profile }: { profile: DoctorOwnProfile }) {
                 {ranges.length === 0 ? (
                   <span className="text-muted lg:leading-[2.75rem]">Closed</span>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="min-w-0 space-y-2">
                     {ranges.map((row, i) => (
-                      <div key={row.key} className="flex items-center gap-2">
+                      <div key={row.key} className="flex items-center gap-1.5 sm:gap-2">
                         {(['start', 'end'] as const).map((edge) => (
                           <Input
                             key={edge}
                             type="time"
                             step={900}
-                            className="w-36"
+                            className="min-w-0 flex-1 px-2 text-sm [&::-webkit-calendar-picker-indicator]:hidden sm:[&::-webkit-calendar-picker-indicator]:block sm:w-36 sm:flex-none sm:px-3 sm:text-base"
                             aria-label={`${name} ${edge === 'start' ? 'from' : 'to'}, hours ${i + 1}`}
                             value={row[edge]}
                             onChange={(e) =>
@@ -128,6 +128,7 @@ function Editor({ profile }: { profile: DoctorOwnProfile }) {
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="size-9 shrink-0 sm:size-11"
                           aria-label={`Remove ${name} hours ${i + 1}`}
                           onClick={() => change(rows.filter((r) => r.key !== row.key))}
                         >
@@ -206,7 +207,7 @@ function Editor({ profile }: { profile: DoctorOwnProfile }) {
         )}
       </Card>
 
-      <div className="sticky bottom-20 flex flex-wrap items-center gap-3 md:bottom-4">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-wrap items-center gap-3 border-t bg-canvas/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 md:bottom-0">
         <Button size="lg" onClick={submit} loading={save.isPending} className="shadow-pop">
           Save availability
         </Button>

@@ -84,3 +84,27 @@ describe('seed data', () => {
     expect((await anonymous().get('/api/v1/doctors?featured=true')).body.total).toBe(8);
   });
 });
+
+describe('avatars', () => {
+  it('seeded people use illustrated avatars served by this app, never another host', async () => {
+    const withUrl = await User.find({ seeded: true, avatarUrl: { $ne: '' } })
+      .select('avatarUrl')
+      .lean();
+    expect(withUrl.length).toBeGreaterThan(90);
+    for (const user of withUrl) expect(user.avatarUrl).toMatch(/^\/api\/v1\/avatars\/[\w-]+\.svg$/);
+    // Some patients have no picture on purpose, so the initials fallback stays visible.
+    expect(await User.countDocuments({ seeded: true, role: 'patient', avatarUrl: '' })).toBeGreaterThan(0);
+  });
+
+  it('serves a cacheable SVG and refuses odd seeds', async () => {
+    const ok = await request(app).get('/api/v1/avatars/doctor-3.svg');
+    expect(ok.status).toBe(200);
+    expect(ok.headers['content-type']).toContain('image/svg+xml');
+    expect(ok.headers['cache-control']).toContain('immutable');
+    expect(Buffer.from(ok.body).toString().startsWith('<svg')).toBe(true);
+    const again = await request(app).get('/api/v1/avatars/doctor-3.svg');
+    expect(Buffer.from(again.body).equals(Buffer.from(ok.body))).toBe(true);
+    expect((await request(app).get('/api/v1/avatars/%3Cscript%3E.svg')).status).toBe(404);
+    expect((await request(app).get('/api/v1/avatars/doctor-3.png')).status).toBe(404);
+  });
+});

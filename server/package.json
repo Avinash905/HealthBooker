@@ -11,6 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@dicebear/collection": "^9.4.3",
+    "@dicebear/core": "^9.4.3",
     "@faker-js/faker": "10.6.0",
     "@healthbooker/shared": "*",
     "cloudinary": "2.11.0",

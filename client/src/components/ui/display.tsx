@@ -296,11 +296,11 @@ export function Pagination({
 }) {
   if (pages <= 1) return null;
   return (
-    <nav className="mt-6 flex items-center justify-center gap-3" aria-label="Pages">
+    <nav className="mt-6 flex items-center justify-center gap-2 sm:gap-3" aria-label="Pages">
       <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
         <ChevronLeft /> Previous
       </Button>
-      <span className="text-sm text-muted tabular-nums" aria-current="page">
+      <span className="text-sm whitespace-nowrap text-muted tabular-nums" aria-current="page">
         Page {page} of {pages}
       </span>
       <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onChange(page + 1)}>
