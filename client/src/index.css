@@ -163,6 +163,36 @@
   }
 }
 
+/* Headings focused by the app after navigating shouldn't look like buttons. */
+main[tabindex='-1']:focus,
+main h1[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* Public pages shown inside the signed-in shell, which already pads and limits the width. */
+.in-app .container-page {
+  max-width: none;
+  padding-inline: 0;
+  padding-top: 0;
+}
+@media (width < 48rem) {
+  .in-app {
+    --bottom-bar: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Printing a page leaves out the navigation and buttons. */
+@media print {
+  aside,
+  header,
+  nav,
+  button,
+  .skip-link,
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+}
+
 @utility container-page {
   width: 100%;
   max-width: 76rem;

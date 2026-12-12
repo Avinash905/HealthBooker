@@ -77,7 +77,7 @@ export function MessagesPage() {
                         </p>
                         <p className="text-sm text-muted">
                           {m.name},{' '}
-                          <a href={`mailto:${m.email}`} className="text-brand hover:underline">
+                          <a href={`mailto:${m.email}`} className="text-brand underline underline-offset-4">
                             {m.email}
                           </a>
                           , {timeAgo(m.createdAt)}

@@ -23,7 +23,10 @@ export const env = {
   get sessionSecret() {
     const secret = process.env.SESSION_SECRET ?? '';
     if (secret.length >= 32) return secret;
-    if (this.isProduction) throw new Error('SESSION_SECRET must be set to at least 32 characters');
+    // A real database means real accounts, so the public development secret is not enough.
+    if (this.isProduction || this.mongoUri) {
+      throw new Error('SESSION_SECRET must be set to at least 32 characters');
+    }
     return DEV_SECRET;
   },
   get googleClientId() {

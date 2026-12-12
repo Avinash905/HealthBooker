@@ -64,6 +64,11 @@ export function ContactPage() {
           <Field label="Message" error={errors.message?.message} className="sm:col-span-2">
             <Textarea className="min-h-36" {...form.register('message')} />
           </Field>
+          {send.isError && (
+            <p className="text-sm font-medium text-bad sm:col-span-2" role="alert">
+              {send.error.message}
+            </p>
+          )}
           <div className="sm:col-span-2">
             <Button type="submit" loading={send.isPending}>
               Send message

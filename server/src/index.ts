@@ -18,9 +18,8 @@ async function main() {
   void env.sessionSecret;
 
   const memory = !env.mongoUri && !env.isProduction ? await startMemoryDatabase() : null;
-  if (memory) process.env.MONGO_URI = memory.getUri('healthbooker');
-
-  await connectDb();
+  // Passed straight to the driver: MONGO_URI stays unset, which marks this as a throwaway run.
+  await connectDb(memory?.getUri('healthbooker'));
   await Promise.all(ALL_MODELS.map((model) => model.init()));
 
   if (!env.isProduction && (await User.estimatedDocumentCount()) === 0) {

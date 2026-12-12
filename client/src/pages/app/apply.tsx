@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Seo } from '@/components/common';
 import { DoctorForm, EMPTY_DOCTOR } from '@/components/doctor-form';
+import { PhotoSection } from '@/components/photo-upload';
 import { ApprovalBadge, Card, ErrorState, ListSkeleton, PageHeader } from '@/components/ui/display';
 import { api } from '@/lib/api';
 import { formatDate, formatFee } from '@/lib/format';
@@ -90,8 +91,18 @@ export function ApplyPage() {
               <p className="mt-1 text-sm">You can fix it and send it again.</p>
             </div>
           )}
+          {showForm && user.isDemo && (
+            <p className="rounded-card border border-warn/40 bg-warn-soft p-4 text-sm" role="note">
+              You’re on a shared demo account. You can send this form to see how it works, but a demo
+              application can’t be approved.
+            </p>
+          )}
           {showForm ? (
-            <Card className="p-5">
+            <Card className="space-y-6 p-5">
+              <div>
+                <p className="mb-2 text-sm font-medium">Your photo (optional)</p>
+                <PhotoSection user={user} />
+              </div>
               <DoctorForm
                 withRegistration
                 defaultValues={application ? toInput(application) : EMPTY_DOCTOR}

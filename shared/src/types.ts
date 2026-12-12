@@ -105,6 +105,10 @@ export interface SlotsResponse {
 export interface DayAvailability {
   date: string;
   free: number;
+  /** The doctor has no hours that day. */
+  closed: boolean;
+  /** The day's hours have already passed. */
+  over: boolean;
 }
 
 export interface ReviewDto {

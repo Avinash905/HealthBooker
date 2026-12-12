@@ -19,7 +19,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, 'NETWORK', "Couldn't reach the server. Check your connection and try again.");
+    const message = navigator.onLine
+      ? "Couldn't reach the server. Check your connection and try again."
+      : 'You’re offline. Check your connection and try again.';
+    throw new ApiError(0, 'NETWORK', message);
   }
   if (response.status === 204) return undefined as T;
   const data = (await response.json().catch(() => null)) as {

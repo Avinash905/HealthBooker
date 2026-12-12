@@ -38,6 +38,7 @@ const STATUS_TONES: Record<AppointmentStatus, Tone> = {
   cancelled: 'idle',
   declined: 'idle',
   no_show: 'bad',
+  expired: 'idle',
 };
 
 export function StatusPill({ status }: { status: AppointmentStatus }) {
@@ -317,13 +318,13 @@ export function TabsList({ label, tabs }: { label: string; tabs: { value: string
   return (
     <TabsPrimitive.List
       aria-label={label}
-      className="scrollbar-none mb-5 flex max-w-full gap-1 overflow-x-auto rounded-full bg-sunken p-1 sm:inline-flex"
+      className="mb-5 flex max-w-full flex-wrap gap-1 rounded-3xl bg-sunken p-1 sm:inline-flex sm:rounded-full"
     >
       {tabs.map((tab) => (
         <TabsPrimitive.Trigger
           key={tab.value}
           value={tab.value}
-          className="flex-1 rounded-full px-4 py-1.5 text-sm font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink data-[state=active]:bg-surface data-[state=active]:text-ink data-[state=active]:shadow-card sm:flex-none"
+          className="flex-auto rounded-full px-2.5 py-1.5 text-[0.8125rem] font-semibold sm:px-4 sm:text-sm whitespace-nowrap text-muted transition-colors hover:text-ink data-[state=active]:bg-surface data-[state=active]:text-ink data-[state=active]:shadow-card sm:flex-none"
         >
           {tab.label}
         </TabsPrimitive.Trigger>

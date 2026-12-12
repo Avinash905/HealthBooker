@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { loginAs, logout } from './helpers';
 
@@ -67,13 +68,21 @@ test('doctor writes visit notes with a prescription and the patient can read the
     .getByLabel('Visit notes')
     .fill('Viral infection. Rest, fluids and review if the fever lasts beyond three days.');
   await page.getByRole('button', { name: 'Add medicine' }).click();
-  await page.getByLabel('Medicine').first().fill('Paracetamol');
-  await page.getByLabel('Dosage').first().fill('500 mg');
+  // Indian scripts and the rupee sign must survive into the PDF.
+  await page.getByLabel('Medicine').first().fill('Paracetamol (पैरासिटामोल, పారాసిటమాల్)');
+  await page.getByLabel('Dosage').first().fill('500 mg, ₹30 a strip, 10 μg');
   await page.getByLabel('How often').first().fill('Three times a day');
   await page.getByLabel('For how long').first().fill('3 days');
   await page.getByRole('button', { name: 'Save notes' }).click();
   await expect(page.getByText('Notes saved. Your patient can see them now.')).toBeVisible();
   await expect(page.getByText('Paracetamol')).toBeVisible();
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  const path = test.info().outputPath('prescription.pdf');
+  await (await download).saveAs(path);
+  const pdf = readFileSync(path, 'latin1');
+  for (const font of ['NotoSansDevanagari', 'NotoSansTelugu']) expect(pdf).toContain(font);
   await logout(page);
 });
 

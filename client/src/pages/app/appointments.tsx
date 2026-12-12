@@ -82,6 +82,7 @@ export function AppointmentsPage() {
       <Tabs value={tab} onValueChange={(value) => update({ tab: value })}>
         <TabsList label="Appointment lists" tabs={tabs} />
         <TabsContent value={tab}>
+          <h2 className="sr-only">{tabs.find((t) => t.value === tab)!.label}</h2>
           {appointments.isPending ? (
             <ListSkeleton />
           ) : appointments.isError ? (

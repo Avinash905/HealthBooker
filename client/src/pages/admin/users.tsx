@@ -60,6 +60,7 @@ export function UsersPage() {
     <>
       <Seo title="Users" />
       <PageHeader title="Users" description={users.data && plural(users.data.total, 'account')} />
+      {me?.isDemo && <p className="mb-4 text-sm text-muted">Demo accounts can’t change anyone’s role.</p>}
       <Toolbar
         search={filters.q}
         searchLabel="Search by name, email or phone"
@@ -135,7 +136,7 @@ export function UsersPage() {
                 <span className="text-sm text-muted">{lockedReason(u)}</span>
               ) : (
                 <>
-                  {u.role !== 'admin' ? (
+                  {me?.isDemo ? null : u.role !== 'admin' ? (
                     <Button
                       size="sm"
                       variant="outline"
@@ -213,7 +214,10 @@ export function UsersPage() {
               suspend:
                 'They are signed out and can’t log in. Their upcoming appointments are cancelled and the other person is told.',
               admin: 'Admins can see every account and appointment.',
-              patient: 'They lose admin access straight away.',
+              patient:
+                pending.user.role === 'doctor'
+                  ? 'Their public doctor profile will be suspended and their upcoming appointments cancelled.'
+                  : 'They lose admin access straight away. If they have a doctor profile, it will be suspended.',
             }[pending.kind]
           }
           confirmLabel={

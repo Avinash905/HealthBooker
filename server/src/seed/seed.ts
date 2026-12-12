@@ -18,7 +18,7 @@ import {
   User,
 } from '../models';
 import { avatarPath } from '../services/avatar';
-import { formatWhen, recomputeRating, slugify } from '../services/common';
+import { formatWhen, slugify } from '../services/common';
 import { generateSlots, type Schedule } from '../services/slots';
 import {
   CLINIC_AREAS,
@@ -114,7 +114,9 @@ export async function resetDemoData(now = new Date()) {
     const specialty = SPECIALTIES[Math.floor(i / 3)];
     const isDemo = i === 0;
     const city = isDemo ? 'Bengaluru' : CITIES[(i * 5 + Math.floor(i / 3)) % CITIES.length];
-    const experience = isDemo ? 11 : faker.number.int({ min: 2, max: 30 });
+    // A super-specialty (DM) takes years after MBBS, so experience has to fit the degrees.
+    const fewest = specialty.qualifications.some((q) => q.startsWith('DM')) ? 8 : 4;
+    const experience = isDemo ? 11 : faker.number.int({ min: fewest, max: 30 });
     const fee = isDemo
       ? 500
       : Math.round(faker.number.int({ min: specialty.fee[0], max: specialty.fee[1] }) / 50) * 50;
@@ -491,7 +493,7 @@ export async function resetDemoData(now = new Date()) {
     reviews.filter((r) => stored.has(String(r.appointment))),
     { timestamps: false },
   );
-  for (const doctor of doctors) await recomputeRating(doctor._id);
+  await recomputeRatings(doctors.map((d) => d._id));
 
   // ---- Notifications ----
   const notes: Record<string, unknown>[] = [];
@@ -613,6 +615,29 @@ export async function resetDemoData(now = new Date()) {
     appointments: stored.size,
     reviews: await Review.countDocuments({ seeded: true }),
   };
+}
+
+/** `recomputeRating` for many doctors in two round trips, to stay well inside a function's time limit. */
+async function recomputeRatings(ids: Types.ObjectId[]) {
+  const rows = await Review.aggregate<{ _id: Types.ObjectId; count: number; average: number }>([
+    { $match: { doctor: { $in: ids }, hidden: false } },
+    { $group: { _id: '$doctor', count: { $sum: 1 }, average: { $avg: '$rating' } } },
+  ]);
+  const byDoctor = new Map(rows.map((r) => [String(r._id), r]));
+  await DoctorProfile.bulkWrite(
+    ids.map((id) => {
+      const row = byDoctor.get(String(id));
+      return {
+        updateOne: {
+          filter: { _id: id },
+          update: {
+            ratingCount: row?.count ?? 0,
+            ratingAvg: row ? Math.round(row.average * 10) / 10 : 0,
+          },
+        },
+      };
+    }),
+  );
 }
 
 async function removeDemoData() {

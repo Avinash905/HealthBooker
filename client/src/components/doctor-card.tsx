@@ -96,16 +96,16 @@ export function DoctorCard({ doctor }: { doctor: DoctorCardDto }) {
             </Link>
           </h3>
           <p className="text-sm font-semibold text-brand">{doctor.specialty.name}</p>
-          <p className="truncate text-sm text-muted">{doctor.qualifications.join(', ')}</p>
+          <p className="text-sm text-muted">{doctor.qualifications.join(', ')}</p>
           <Rating value={doctor.ratingAvg} count={doctor.ratingCount} className="mt-1" />
         </div>
       </div>
       <FavoriteButton doctorId={doctor.id} name={doctor.name} className="absolute top-2.5 right-2.5 z-10" />
       <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
         <dt className="sr-only">Clinic</dt>
-        <dd className="flex min-w-0 items-center gap-1.5 text-muted">
-          <MapPin className="size-3.5 shrink-0" aria-hidden />
-          <span className="truncate">
+        <dd className="flex min-w-0 items-start gap-1.5 text-muted">
+          <MapPin className="mt-1 size-3.5 shrink-0" aria-hidden />
+          <span className="min-w-0 wrap-anywhere">
             {doctor.clinic.name}, {doctor.clinic.city}
           </span>
         </dd>

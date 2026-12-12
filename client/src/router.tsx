@@ -12,8 +12,10 @@ import { Toaster } from 'sonner';
 import { PageLoader } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { AppShell } from '@/layouts/app-shell';
+import { BrowseLayout } from '@/layouts/browse-layout';
 import { GuestOnly, RequireAuth, RequireRole } from '@/layouts/guards';
 import { PublicLayout } from '@/layouts/public-layout';
+import { useFocusOnNavigate } from '@/lib/focus';
 import { useTheme } from '@/lib/theme';
 import { HomePage } from '@/pages/public/home';
 
@@ -29,6 +31,7 @@ function page<K extends string>(
 function Root() {
   const { isDark } = useTheme();
   const navigation = useNavigation();
+  useFocusOnNavigate();
   return (
     <>
       {navigation.state === 'loading' && (
@@ -68,8 +71,6 @@ function RouteError() {
 
 const publicPages: RouteObject[] = [
   { path: '/', Component: HomePage },
-  page('/doctors', () => import('@/pages/public/doctors'), 'DoctorsPage'),
-  page('/doctors/:slug', () => import('@/pages/public/doctor'), 'DoctorPage'),
   page('/specialties', () => import('@/pages/public/specialties'), 'SpecialtiesPage'),
   page('/specialties/:slug', () => import('@/pages/public/specialties'), 'SpecialtyPage'),
   page('/symptoms', () => import('@/pages/public/symptoms'), 'SymptomsPage'),
@@ -82,6 +83,11 @@ const publicPages: RouteObject[] = [
   page('/welcome', () => import('@/pages/public/welcome'), 'WelcomePage'),
   { Component: GuestOnly, children: [page('/login', () => import('@/pages/public/login'), 'LoginPage')] },
   page('*', () => import('@/pages/public/info'), 'NotFoundPage'),
+];
+
+const browsePages: RouteObject[] = [
+  page('/doctors', () => import('@/pages/public/doctors'), 'DoctorsPage'),
+  page('/doctors/:slug', () => import('@/pages/public/doctor'), 'DoctorPage'),
 ];
 
 const shared = (area: '/app' | '/admin'): RouteObject[] => [
@@ -147,6 +153,10 @@ export const router = createBrowserRouter([
     Component: Root,
     ErrorBoundary: RouteError,
     HydrateFallback: PageLoader,
-    children: [{ Component: PublicLayout, children: [...publicPages, ...devPages] }, signedInPages],
+    children: [
+      { Component: PublicLayout, children: [...publicPages, ...devPages] },
+      { Component: BrowseLayout, children: browsePages },
+      signedInPages,
+    ],
   },
 ]);

@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@/components/ui/overlay';
 import { api } from '@/lib/api';
 import { formatCount, formatKey, plural, timeAgo } from '@/lib/format';
 import { useAuth } from '@/lib/hooks';
+import { cn } from '@/lib/utils';
 
 function Kpi({
   label,
@@ -26,20 +27,20 @@ function Kpi({
 }) {
   const body = (
     <>
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="font-display text-2xl font-extrabold tabular-nums">
+      <span className="block text-sm text-muted">{label}</span>
+      <span className="block font-display text-2xl font-extrabold tabular-nums">
         {value}
         {alert && (
-          <span
-            className="ml-2 inline-block size-2 rounded-full bg-coral align-middle"
-            aria-label="Needs attention"
-          />
+          <>
+            <span className="ml-2 inline-block size-2 rounded-full bg-coral align-middle" aria-hidden />
+            <span className="sr-only">, needs attention</span>
+          </>
         )}
-      </dd>
+      </span>
     </>
   );
   return (
-    <Card className={to ? 'transition-colors hover:border-brand/50' : undefined}>
+    <li className={cn('card', to && 'transition-colors hover:border-brand/50')}>
       {to ? (
         <Link to={to} className="block rounded-card p-4">
           {body}
@@ -47,7 +48,7 @@ function Kpi({
       ) : (
         <div className="p-4">{body}</div>
       )}
-    </Card>
+    </li>
   );
 }
 
@@ -91,7 +92,11 @@ function PerDayChart({ data }: { data: AdminStats['bookingsPerDay'] }) {
       </p>
       <div className="h-56" aria-hidden>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: -20 }}>
+          <BarChart
+            data={data}
+            margin={{ top: 8, right: 4, bottom: 0, left: -20 }}
+            accessibilityLayer={false}
+          >
             <CartesianGrid vertical={false} stroke="var(--color-line)" />
             <XAxis
               dataKey="date"
@@ -178,7 +183,7 @@ export function OverviewPage() {
         <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />
       ) : (
         <>
-          <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+          <ul className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6" aria-label="Totals">
             <Kpi label="Users" value={formatCount(stats.data.totals.users)} to="/admin/users" />
             <Kpi label="Doctors" value={formatCount(stats.data.totals.doctors)} to="/admin/doctors" />
             <Kpi
@@ -204,7 +209,7 @@ export function OverviewPage() {
                 stats.data.totals.averageRating ? stats.data.totals.averageRating.toFixed(1) : 'None yet'
               }
             />
-          </dl>
+          </ul>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card className="p-5 lg:col-span-2">

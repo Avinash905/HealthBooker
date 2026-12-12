@@ -97,6 +97,8 @@ const appointmentSchema = new Schema(
     doctor: ref('DoctorProfile'),
     start: { type: Date, required: true },
     end: { type: Date, required: true },
+    /** Every minute the visit covers, so the database can refuse overlapping bookings. */
+    minutes: [{ type: Number }],
     mode: { type: String, enum: VISIT_MODES, required: true },
     reason: { type: String, required: true },
     status: { type: String, enum: APPOINTMENT_STATUSES, default: 'pending' },
@@ -126,10 +128,20 @@ appointmentSchema.index(
   { doctor: 1, start: 1 },
   { unique: true, partialFilterExpression: { status: { $in: ACTIVE_STATUSES } }, name: 'doctor_slot_taken' },
 );
+// One entry per minute: two active visits of one patient that overlap at all share a key, so the
+// second insert fails even when both requests passed the check at the same moment.
 appointmentSchema.index(
-  { patient: 1, start: 1 },
-  { unique: true, partialFilterExpression: { status: { $in: ACTIVE_STATUSES } }, name: 'patient_busy' },
+  { patient: 1, minutes: 1 },
+  { unique: true, partialFilterExpression: { status: { $in: ACTIVE_STATUSES } }, name: 'patient_overlap' },
 );
+appointmentSchema.index({ status: 1, start: 1 });
+appointmentSchema.pre('validate', function () {
+  if (!this.start || !this.end) return;
+  if (!this.isModified('start') && !this.isModified('end') && this.minutes.length) return;
+  const first = Math.floor(this.start.getTime() / 60_000);
+  const last = Math.ceil(this.end.getTime() / 60_000);
+  this.minutes = Array.from({ length: Math.max(0, last - first) }, (_, i) => first + i) as never;
+});
 appointmentSchema.index({ doctor: 1, status: 1, start: 1 });
 appointmentSchema.index({ patient: 1, status: 1, start: 1 });
 
@@ -155,6 +167,9 @@ const notificationSchema = new Schema(
     link: { type: String, default: '' },
     appointment: { type: Schema.Types.ObjectId, ref: 'Appointment' },
     readAt: { type: Date, default: null },
+    /** The person the text is about, so it can be removed when they delete their account. */
+    about: { type: Schema.Types.ObjectId, ref: 'User' },
+    aboutEmail: { type: String, lowercase: true },
     seeded,
   },
   { timestamps: true },
@@ -168,6 +183,8 @@ const contactMessageSchema = new Schema(
     subject: { type: String, required: true },
     message: { type: String, required: true },
     read: { type: Boolean, default: false },
+    /** The account that was signed in when the message was sent, if any. */
+    sender: { type: Schema.Types.ObjectId, ref: 'User' },
     seeded,
   },
   { timestamps: true },
@@ -179,6 +196,10 @@ const auditLogSchema = new Schema(
     actorName: { type: String, required: true },
     action: { type: String, required: true },
     summary: { type: String, required: true },
+    /** Who the summary names, so the name can be taken out when they delete their account. */
+    about: { type: Schema.Types.ObjectId, ref: 'User' },
+    aboutEmail: { type: String, lowercase: true },
+    aboutName: { type: String },
     seeded,
   },
   { timestamps: true },

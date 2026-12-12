@@ -7,14 +7,25 @@ import { Seo } from '@/components/common';
 import { DoctorCard, DoctorGridSkeleton } from '@/components/doctor-card';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, Pagination } from '@/components/ui/display';
-import { Field, Input, Select, Switch } from '@/components/ui/form';
+import { Field, Fieldset, Input, Select, Switch } from '@/components/ui/form';
 import { Modal } from '@/components/ui/overlay';
 import { api } from '@/lib/api';
-import { plural } from '@/lib/format';
+import { formatFee, plural } from '@/lib/format';
 import { useDebounced, useSpecialties } from '@/lib/hooks';
 import { cn, toQuery } from '@/lib/utils';
 
-const FILTER_KEYS = ['specialty', 'city', 'maxFee', 'minExp', 'minRating', 'mode', 'availableToday'] as const;
+const FILTER_KEYS = [
+  'specialty',
+  'city',
+  'minFee',
+  'maxFee',
+  'minExp',
+  'minRating',
+  'mode',
+  'availableToday',
+] as const;
+
+const FEES = [300, 500, 800, 1200, 2000];
 
 type SetParam = (key: string, value: string) => void;
 
@@ -64,15 +75,26 @@ function Filters({ params, set }: { params: URLSearchParams; set: SetParam }) {
           ))}
         </Select>
       </Field>
-      <Field label="Fee">
-        <Select {...select('maxFee')}>
-          <option value="">Any fee</option>
-          <option value="500">Up to ₹500</option>
-          <option value="800">Up to ₹800</option>
-          <option value="1200">Up to ₹1,200</option>
-          <option value="2000">Up to ₹2,000</option>
-        </Select>
-      </Field>
+      <Fieldset legend="Fee">
+        <div className="grid grid-cols-2 gap-2">
+          <Select aria-label="Lowest fee" {...select('minFee')}>
+            <option value="">No min</option>
+            {FEES.map((fee) => (
+              <option key={fee} value={fee}>
+                {formatFee(fee)}
+              </option>
+            ))}
+          </Select>
+          <Select aria-label="Highest fee" {...select('maxFee')}>
+            <option value="">No max</option>
+            {FEES.map((fee) => (
+              <option key={fee} value={fee}>
+                {formatFee(fee)}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </Fieldset>
       <Field label="Experience">
         <Select {...select('minExp')}>
           <option value="">Any experience</option>
@@ -130,6 +152,21 @@ export function DoctorsPage() {
   });
   const activeFilters = FILTER_KEYS.filter((key) => params.get(key)).length;
 
+  // A page number past the end (an old link, say) shows the last page instead of nothing.
+  const { page: shownPage, pages = 0 } = doctors.data ?? {};
+  useEffect(() => {
+    if (pages && shownPage! > pages) {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.set('page', String(pages));
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [shownPage, pages, setParams]);
+
   const clear = () => {
     setSearch('');
     setParams({}, { replace: true });
@@ -185,6 +222,7 @@ export function DoctorsPage() {
         </aside>
 
         <section aria-label="Results" aria-busy={doctors.isFetching}>
+          <h2 className="sr-only">Results</h2>
           {doctors.isPending ? (
             <DoctorGridSkeleton />
           ) : doctors.isError ? (

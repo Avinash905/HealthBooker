@@ -41,6 +41,9 @@ const ROUTES = {
     '/app/notifications',
     '/app/settings',
     '/app/apply',
+    // Signed in, these keep the sidebar.
+    '/doctors',
+    '/doctors/dr-ananya-rao',
   ],
   doctor: [
     '/app',

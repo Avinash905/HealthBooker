@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/display';
 import { Field, Input, Textarea } from '@/components/ui/form';
 import { api } from '@/lib/api';
 import { useRefreshAppointments } from '@/lib/appointments';
+import { fitsPdfFonts } from '@/lib/pdf-text';
 
 const EMPTY_ITEM = { medicine: '', dosage: '', frequency: '', duration: '', instructions: '' };
 
@@ -104,6 +105,12 @@ export function VisitNotes({ appointment }: { appointment: AppointmentDto }) {
   if (appointment.viewer === 'admin' || (empty && !canEdit)) return null;
 
   const download = async () => {
+    // Other scripts go through the browser, which has the fonts for them.
+    if (!fitsPdfFonts(appointment)) {
+      toast.info('Choose “Save as PDF” in the print window.');
+      window.print();
+      return;
+    }
     setDownloading(true);
     try {
       // The PDF library is large, so it only loads when someone asks for a file.

@@ -1,7 +1,5 @@
 import {
   MODE_LABELS,
-  PAYMENT_LABELS,
-  PAYMENT_STATUSES,
   type AppointmentDto,
   type DoctorDetailDto,
   type PaymentStatus,
@@ -9,13 +7,13 @@ import {
 } from '@healthbooker/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Building2, CircleCheck, Video } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { SlotPicker, type SlotChoice } from '@/components/slot-picker';
 import { Button } from '@/components/ui/button';
 import { ChoiceChip, Field, Fieldset, Textarea } from '@/components/ui/form';
 import { api, ApiError } from '@/lib/api';
-import { formatFee, formatWhen } from '@/lib/format';
+import { formatFee, formatWhen, formatWhenInSentence } from '@/lib/format';
 import { useAuth } from '@/lib/hooks';
 
 const STALE_SLOT = ['SLOT_TAKEN', 'PATIENT_BUSY', 'PAST_SLOT', 'OUTSIDE_HOURS'];
@@ -33,6 +31,9 @@ export function BookingPanel({ doctor }: { doctor: DoctorDetailDto }) {
   const [reason, setReason] = useState('');
   const [payment, setPayment] = useState<PaymentStatus>('pay_at_clinic');
   const [errors, setErrors] = useState<{ slot?: string; reason?: string }>({});
+
+  // The form is replaced on success, so focus is moved to what replaced it.
+  const done = useRef<HTMLHeadingElement>(null);
 
   const refreshAvailability = () => {
     void client.invalidateQueries({ queryKey: ['public'] });
@@ -62,16 +63,31 @@ export function BookingPanel({ doctor }: { doctor: DoctorDetailDto }) {
     },
   });
 
+  useEffect(() => {
+    if (book.isSuccess) done.current?.focus();
+  }, [book.isSuccess]);
+
   if (book.isSuccess) {
     const { appointment } = book.data;
     return (
       <div className="py-4 text-center" role="status">
         <CircleCheck className="mx-auto size-12 text-brand" aria-hidden />
-        <h2 className="mt-3 text-lg font-bold">Request sent</h2>
+        <h2 ref={done} tabIndex={-1} className="mt-3 text-lg font-bold outline-none">
+          {appointment.status === 'confirmed' ? 'Visit booked' : 'Request sent'}
+        </h2>
         <p className="mt-1 text-sm text-muted">
-          {doctor.name} will confirm your visit on{' '}
-          <strong className="text-ink">{formatWhen(appointment.start)}</strong>. We’ll notify you here when
-          they do.
+          {appointment.status === 'confirmed' ? (
+            <>
+              Your visit with {doctor.name} is confirmed for{' '}
+              <strong className="text-ink">{formatWhenInSentence(appointment.start)}</strong>.
+            </>
+          ) : (
+            <>
+              {doctor.name} will confirm your visit{' '}
+              <strong className="text-ink">{formatWhenInSentence(appointment.start)}</strong>. We’ll notify
+              you here when they do.
+            </>
+          )}
         </p>
         <div className="mt-5 grid gap-2">
           <Button asChild>
@@ -116,7 +132,7 @@ export function BookingPanel({ doctor }: { doctor: DoctorDetailDto }) {
         : null;
 
   return (
-    <form onSubmit={submit} className="space-y-5" noValidate>
+    <form onSubmit={submit} className="space-y-2.5" noValidate>
       <SlotPicker
         slug={doctor.slug}
         value={choice}
@@ -142,6 +158,7 @@ export function BookingPanel({ doctor }: { doctor: DoctorDetailDto }) {
                   key={value}
                   type="radio"
                   name="mode"
+                  className="min-h-9"
                   checked={mode === value}
                   onChange={() => setMode(value)}
                 >
@@ -152,7 +169,7 @@ export function BookingPanel({ doctor }: { doctor: DoctorDetailDto }) {
             </div>
           </Fieldset>
 
-          {user ? (
+          {user && (
             <>
               <Field label="Reason for visit" error={errors.reason}>
                 <Textarea
@@ -163,46 +180,38 @@ export function BookingPanel({ doctor }: { doctor: DoctorDetailDto }) {
                   }}
                   placeholder="For example, a cough that has lasted a week"
                   maxLength={500}
-                  className="min-h-20"
+                  rows={2}
+                  className="min-h-16"
                 />
               </Field>
-              <Fieldset legend="Payment">
-                <div className="flex flex-wrap gap-2">
-                  {PAYMENT_STATUSES.map((value) => (
-                    <ChoiceChip
-                      key={value}
-                      type="radio"
-                      name="payment"
-                      checked={payment === value}
-                      onChange={() => setPayment(value)}
-                    >
-                      {value === 'paid_test' ? 'Pay now (test)' : PAYMENT_LABELS[value]}
-                    </ChoiceChip>
-                  ))}
-                </div>
-                {payment === 'paid_test' && (
-                  <p className="text-sm text-muted">
-                    This is a pretend payment. No card is needed and nothing is charged.
-                  </p>
-                )}
-              </Fieldset>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[var(--color-brand)]"
+                  checked={payment === 'paid_test'}
+                  onChange={(e) => setPayment(e.target.checked ? 'paid_test' : 'pay_at_clinic')}
+                />
+                Pay now (test). Nothing is charged.
+              </label>
             </>
-          ) : null}
-
-          <div className="flex items-baseline justify-between gap-3 border-t pt-4">
-            <span className="text-sm text-muted">Consultation fee</span>
-            <span className="font-display text-xl font-extrabold">{formatFee(doctor.fee)}</span>
-          </div>
-
-          {user ? (
-            <Button type="submit" variant="accent" size="lg" className="w-full" loading={book.isPending}>
-              {choice.start ? `Book ${formatWhen(choice.start)}` : 'Book appointment'}
-            </Button>
-          ) : (
-            <Button asChild variant="accent" size="lg" className="w-full">
-              <Link to={returnTo()}>Log in to book</Link>
-            </Button>
           )}
+
+          {/* Stays at the bottom of whatever scrolls, so the button is never out of reach. */}
+          <div className="sticky bottom-[calc(var(--panel-pad,1rem)*-1)] z-10 -mx-5 space-y-1.5 border-t bg-surface px-5 py-2.5">
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="text-sm text-muted">Consultation fee</span>
+              <span className="font-display text-lg font-extrabold">{formatFee(doctor.fee)}</span>
+            </p>
+            {user ? (
+              <Button type="submit" variant="accent" size="lg" className="w-full" loading={book.isPending}>
+                {choice.start ? `Book ${formatWhen(choice.start)}` : 'Book appointment'}
+              </Button>
+            ) : (
+              <Button asChild variant="accent" size="lg" className="w-full">
+                <Link to={returnTo()}>Log in to book</Link>
+              </Button>
+            )}
+          </div>
         </>
       )}
     </form>

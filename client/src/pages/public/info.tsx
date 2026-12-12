@@ -86,7 +86,10 @@ function Prose({ title, children, updated }: { title: string; children: ReactNod
 export function AboutPage() {
   return (
     <Prose title="About HealthBooker">
-      <Seo title="About" />
+      <Seo
+        title="About"
+        description="What HealthBooker is, what is real and what is made up in this demo, and how it is built."
+      />
       <p>
         HealthBooker is a doctor appointment app where patients find a doctor and book a real open time,
         doctors run their schedule, and an admin keeps the platform in order.
@@ -123,10 +126,13 @@ export function AboutPage() {
 export function FaqPage() {
   return (
     <div className="container-page py-10">
-      <Seo title="Questions and answers" />
+      <Seo
+        title="Questions and answers"
+        description="Answers about booking, cancelling, video visits, demo accounts and joining as a doctor."
+      />
       <div className="max-w-2xl">
         <h1 className="mb-6 text-3xl font-extrabold">Questions and answers</h1>
-        <FaqList items={FAQS} />
+        <FaqList level={2} items={FAQS} />
         <p className="mt-6 text-muted">
           Still stuck?{' '}
           <Link to="/contact" className="font-semibold text-brand underline underline-offset-4">
@@ -141,7 +147,10 @@ export function FaqPage() {
 export function PrivacyPage() {
   return (
     <Prose title="Privacy" updated="11 December 2026">
-      <Seo title="Privacy" />
+      <Seo
+        title="Privacy"
+        description="What HealthBooker stores, who can see it, and how to delete your account and data."
+      />
       <p>HealthBooker is a demo. Please don’t enter real medical information.</p>
       <h2>What we store</h2>
       <ul>
@@ -154,7 +163,10 @@ export function PrivacyPage() {
         <li>Public pages show doctor profiles and reviews. Reviews show a first name and last initial.</li>
         <li>A doctor sees the details of patients who book with them.</li>
         <li>The site admin can see accounts and appointments, but not visit notes or prescriptions.</li>
-        <li>The shared demo accounts never see real people’s email addresses or phone numbers.</li>
+        <li>
+          The shared demo accounts only see made-up and demo records. They can’t see real people’s bookings,
+          messages or contact details.
+        </li>
       </ul>
       <h2>Cookies</h2>
       <p>
@@ -168,8 +180,8 @@ export function PrivacyPage() {
       </p>
       <h2>Deleting your data</h2>
       <p>
-        Go to Settings and choose Delete account. Your profile, appointments, reviews and notifications are
-        removed immediately.
+        Go to Settings and choose Delete account. Your profile, appointments, reviews, contact messages and
+        notifications are removed immediately, and your name is taken out of the admin’s records.
       </p>
     </Prose>
   );
@@ -178,7 +190,10 @@ export function PrivacyPage() {
 export function TermsPage() {
   return (
     <Prose title="Terms of use" updated="11 December 2026">
-      <Seo title="Terms of use" />
+      <Seo
+        title="Terms of use"
+        description="The rules for using this demonstration healthcare booking app."
+      />
       <p>By using HealthBooker you agree to these terms.</p>
       <h2>This is a demonstration</h2>
       <p>

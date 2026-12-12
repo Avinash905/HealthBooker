@@ -50,7 +50,14 @@ import {
   recomputeRating,
   slugify,
 } from '../services/common';
-import { assertDemoSafe, emailFor, phoneFor } from '../services/guards';
+import {
+  assertDemoSafe,
+  assertNoRealBookings,
+  emailFor,
+  phoneFor,
+  scopeFor,
+  within,
+} from '../services/guards';
 import {
   DOCTOR_POPULATE,
   fullName,
@@ -71,16 +78,28 @@ async function cancelUpcoming(filter: Record<string, unknown>, reason: string) {
   for (const appointment of upcoming) {
     appointment.set({ status: 'cancelled', cancelReason: reason, cancelledBy: 'admin', meetingUrl: '' });
     await appointment.save();
-    const doctor = await DoctorProfile.findById(appointment.doctor).select('user').lean();
+    const [doctor, patient] = await Promise.all([
+      DoctorProfile.findById(appointment.doctor).select('user name').lean(),
+      User.findById(appointment.patient).select('firstName lastName email seeded isDemo'),
+    ]);
+    const when = formatWhen(appointment.start);
     const message = {
       type: 'cancelled' as const,
       title: 'Appointment cancelled',
-      body: `The visit on ${formatWhen(appointment.start)} was cancelled. ${reason}`,
       link: `/app/appointments/${appointment.id}`,
       appointment: appointment._id,
     };
-    await notify(appointment.patient, message);
-    if (doctor) await notify(doctor.user, message);
+    await notify(appointment.patient, {
+      ...message,
+      body: `Your visit with Dr. ${doctor?.name} on ${when} was cancelled. ${reason}`,
+    });
+    if (doctor && patient) {
+      await notify(
+        doctor.user,
+        { ...message, body: `The visit with ${fullName(patient)} on ${when} was cancelled. ${reason}` },
+        patient,
+      );
+    }
   }
 }
 
@@ -112,7 +131,8 @@ export function adminRouter() {
   const router = Router();
   router.use(requireRole('admin'));
 
-  router.get('/stats', async (_req, res) => {
+  router.get('/stats', async (req, res) => {
+    const scope = await scopeFor(currentUser(req));
     const today = istDateKey();
     const since = addDaysToKey(today, -29);
     const [
@@ -127,18 +147,20 @@ export function adminRouter() {
       signups,
       ratings,
     ] = await Promise.all([
-      User.countDocuments(),
-      DoctorProfile.countDocuments({ approvalStatus: 'approved' }),
-      Appointment.countDocuments(),
-      DoctorProfile.countDocuments({ approvalStatus: 'pending' }),
-      ContactMessage.countDocuments({ read: false }),
-      Appointment.find({ createdAt: { $gte: fromIst(since) } })
+      User.countDocuments(scope.users),
+      DoctorProfile.countDocuments(within({ approvalStatus: 'approved' }, scope.doctors)),
+      Appointment.countDocuments(scope.appointments),
+      DoctorProfile.countDocuments(within({ approvalStatus: 'pending' }, scope.doctors)),
+      ContactMessage.countDocuments(within({ read: false }, scope.messages)),
+      Appointment.find(within({ createdAt: { $gte: fromIst(since) } }, scope.appointments))
         .select('createdAt')
         .lean(),
       Appointment.aggregate<{ _id: AppointmentStatus; count: number }>([
+        { $match: scope.appointments },
         { $group: { _id: '$status', count: { $sum: 1 } } },
       ]),
       Appointment.aggregate<{ _id: string; count: number }>([
+        { $match: scope.appointments },
         { $lookup: { from: 'doctorprofiles', localField: 'doctor', foreignField: '_id', as: 'd' } },
         { $unwind: '$d' },
         { $lookup: { from: 'specialties', localField: 'd.specialty', foreignField: '_id', as: 's' } },
@@ -146,9 +168,9 @@ export function adminRouter() {
         { $group: { _id: '$s.name', count: { $sum: 1 } } },
         { $sort: { count: -1, _id: 1 } },
       ]),
-      User.find().sort({ createdAt: -1 }).limit(6).lean(),
+      User.find(scope.users).sort({ createdAt: -1 }).limit(6).lean(),
       Review.aggregate<{ avg: number }>([
-        { $match: { hidden: false } },
+        { $match: within({ hidden: false }, scope.reviews) },
         { $group: { _id: null, avg: { $avg: '$rating' } } },
       ]),
     ]);
@@ -195,8 +217,14 @@ export function adminRouter() {
     const filter: Record<string, unknown> = {};
     const q = queryString(req, 'q');
     if (q) {
-      const words = q.split(/\s+/).map((w) => new RegExp(escapeRegex(w), 'i'));
-      filter.$and = words.map((w) => ({ $or: [{ firstName: w }, { lastName: w }, { email: w }] }));
+      const digits = q.replace(/\D/g, '');
+      if (/^\+?[\d\s()-]+$/.test(q) && digits.length >= 4) {
+        // Stored numbers have spaces in them, so allow separators between the digits.
+        filter.phone = new RegExp(digits.split('').join('[\\s()-]*'));
+      } else {
+        const words = q.split(/\s+/).map((w) => new RegExp(escapeRegex(w), 'i'));
+        filter.$and = words.map((w) => ({ $or: [{ firstName: w }, { lastName: w }, { email: w }] }));
+      }
     }
     const role = queryString(req, 'role');
     if ((ROLES as readonly string[]).includes(role)) filter.role = role;
@@ -204,9 +232,10 @@ export function adminRouter() {
     if ((USER_STATUSES as readonly string[]).includes(status)) filter.status = status;
 
     const { page, limit: size, skip } = pageParams(req, 12);
+    const visible = within(filter, (await scopeFor(actor)).users);
     const [users, total] = await Promise.all([
-      User.find(filter).sort({ createdAt: -1, _id: 1 }).skip(skip).limit(size).lean(),
-      User.countDocuments(filter),
+      User.find(visible).sort({ createdAt: -1, _id: 1 }).skip(skip).limit(size).lean(),
+      User.countDocuments(visible),
     ]);
     const counts = await countBy(
       'patient',
@@ -234,7 +263,9 @@ export function adminRouter() {
     const target = await User.findById(idParam(req));
     if (!target) throw notFound('That user');
     assertAccountEditable(actor, target);
+    if (input.status === 'suspended' || input.role) await assertNoRealBookings(actor, target._id);
     const name = fullName(target);
+    const about = { _id: target._id, email: target.email, name };
 
     if (input.role && input.role !== target.role) {
       if (actor.isDemo) throw forbidden("Demo accounts can't change roles.", 'DEMO_LOCKED');
@@ -250,7 +281,7 @@ export function adminRouter() {
         await profile.save();
         await cancelUpcoming({ doctor: profile._id }, 'The doctor is no longer available.');
       }
-      await audit(actor, 'user.role', `Changed ${name} from ${target.role} to ${input.role}`);
+      await audit(actor, 'user.role', `Changed ${name} from ${target.role} to ${input.role}`, about);
       target.role = input.role;
     }
 
@@ -268,6 +299,7 @@ export function adminRouter() {
         actor,
         'user.status',
         `${input.status === 'suspended' ? 'Suspended' : 'Reactivated'} ${name}`,
+        about,
       );
     }
 
@@ -281,9 +313,10 @@ export function adminRouter() {
     if (!target) throw notFound('That user');
     assertAccountEditable(actor, target);
     if (target.role === 'admin') throw forbidden("Admin accounts can't be deleted. Change their role first.");
-    const name = fullName(target);
+    await assertNoRealBookings(actor, target._id);
     await deleteUserAccount(target);
-    await audit(actor, 'user.delete', `Deleted the account of ${name}`);
+    // No name: the person asked, or was made, to leave.
+    await audit(actor, 'user.delete', 'Deleted a user account');
     res.status(204).end();
   });
 
@@ -298,8 +331,9 @@ export function adminRouter() {
     if (q) filter.name = new RegExp(escapeRegex(q), 'i');
 
     const { page, limit: size, skip } = pageParams(req, 12);
+    const visible = within(filter, (await scopeFor(actor)).doctors);
     const [doctors, total] = await Promise.all([
-      DoctorProfile.find(filter)
+      DoctorProfile.find(visible)
         .sort({ featured: -1, name: 1 })
         .skip(skip)
         .limit(size)
@@ -312,7 +346,7 @@ export function adminRouter() {
             user: { email: string; avatarUrl: string; seeded: boolean; isDemo: boolean } | null;
           })[]
         >(),
-      DoctorProfile.countDocuments(filter),
+      DoctorProfile.countDocuments(visible),
     ]);
     const counts = await countBy(
       'doctor',
@@ -344,6 +378,8 @@ export function adminRouter() {
       throw notFound('That doctor');
     const user = await User.findById(profile.user);
     assertDemoSafe(actor, user);
+    if (input.approvalStatus === 'suspended' && user) await assertNoRealBookings(actor, user._id);
+    const about = user ? { _id: user._id, email: user.email, name: profile.name } : undefined;
 
     if (input.featured !== undefined && input.featured !== profile.featured) {
       profile.featured = input.featured;
@@ -351,11 +387,20 @@ export function adminRouter() {
         actor,
         'doctor.feature',
         `${input.featured ? 'Featured' : 'Unfeatured'} Dr. ${profile.name}`,
+        about,
       );
     }
     if (input.approvalStatus && input.approvalStatus !== profile.approvalStatus) {
       if (user?.isDemo) throw forbidden('The shared demo accounts are protected.', 'DEMO_LOCKED');
       profile.approvalStatus = input.approvalStatus;
+      // A live profile needs a doctor account behind it, or nobody can answer its bookings.
+      if (input.approvalStatus === 'approved' && user && user.role !== 'doctor') {
+        if (user.role === 'admin') {
+          throw conflict('This person is an admin now. Make them a patient first, then restore.');
+        }
+        user.role = 'doctor';
+        await user.save();
+      }
       if (input.approvalStatus === 'suspended') {
         await cancelUpcoming({ doctor: profile._id }, 'The doctor is no longer available.');
       }
@@ -363,6 +408,7 @@ export function adminRouter() {
         actor,
         'doctor.status',
         `${input.approvalStatus === 'suspended' ? 'Suspended' : 'Restored'} Dr. ${profile.name}`,
+        about,
       );
     }
     await profile.save();
@@ -376,12 +422,18 @@ export function adminRouter() {
     const user = await User.findById(profile.user);
     if (user?.isDemo) throw forbidden('The shared demo accounts are protected.', 'DEMO_LOCKED');
     assertDemoSafe(actor, user);
+    if (user) await assertNoRealBookings(actor, user._id);
     await deleteDoctorProfile(profile._id);
     if (user && user.role === 'doctor') {
       user.role = 'patient';
       await user.save();
     }
-    await audit(actor, 'doctor.delete', `Removed the doctor profile of Dr. ${profile.name}`);
+    await audit(
+      actor,
+      'doctor.delete',
+      `Removed the doctor profile of Dr. ${profile.name}`,
+      user ? { _id: user._id, email: user.email, name: profile.name } : undefined,
+    );
     res.status(204).end();
   });
 
@@ -391,7 +443,7 @@ export function adminRouter() {
     const actor = currentUser(req);
     const status = queryString(req, 'status') === 'rejected' ? 'rejected' : 'pending';
     const { page, limit: size, skip } = pageParams(req, 10);
-    const filter = { approvalStatus: status } as const;
+    const filter = within({ approvalStatus: status }, (await scopeFor(actor)).doctors);
     const [profiles, total] = await Promise.all([
       DoctorProfile.find(filter)
         .sort({ submittedAt: -1 })
@@ -436,7 +488,12 @@ export function adminRouter() {
       body: 'Your doctor profile is now live. Set your weekly hours so patients can book you.',
       link: '/app/availability',
     });
-    await audit(actor, 'application.approve', `Approved the application of ${fullName(applicant)}`);
+    const name = fullName(applicant);
+    await audit(actor, 'application.approve', `Approved the application of ${name}`, {
+      _id: applicant._id,
+      email: applicant.email,
+      name,
+    });
     res.status(204).end();
   });
 
@@ -454,7 +511,12 @@ export function adminRouter() {
       body: `Your doctor application was not approved: ${reason}`,
       link: '/app/apply',
     });
-    await audit(actor, 'application.reject', `Rejected the application of ${fullName(applicant)}: ${reason}`);
+    const name = fullName(applicant);
+    await audit(actor, 'application.reject', `Rejected the application of ${name}: ${reason}`, {
+      _id: applicant._id,
+      email: applicant.email,
+      name,
+    });
     res.status(204).end();
   });
 
@@ -485,14 +547,21 @@ export function adminRouter() {
       filter.start = { $gte: fromIst(date), $lt: fromIst(addDaysToKey(date, 1)) };
     }
     const { page, limit: size, skip } = pageParams(req, 12);
+    const scope = await scopeFor(currentUser(req));
     const [items, total] = await Promise.all([
       toAppointmentDtos(filter, 'admin', currentUser(req), { sort: -1, skip, limit: size }),
-      Appointment.countDocuments(filter),
+      Appointment.countDocuments(within(filter, scope.appointments)),
     ]);
     res.json(paginated(items, total, page, size));
   });
 
   // ---- Specialties ----
+
+  /** Ids of specialties that can't be deleted because a profile or application uses them. */
+  router.get('/specialties/in-use', async (_req, res) => {
+    const ids = await DoctorProfile.distinct('specialty');
+    res.json({ ids: ids.map(String) });
+  });
 
   router.post('/specialties', async (req, res) => {
     const actor = currentUser(req);
@@ -547,14 +616,15 @@ export function adminRouter() {
     const rating = Number(queryString(req, 'rating'));
     if (rating >= 1 && rating <= 5) filter.rating = rating;
     const { page, limit: size, skip } = pageParams(req, 10);
+    const visible = within(filter, (await scopeFor(currentUser(req))).reviews);
     const [reviews, total] = await Promise.all([
-      Review.find(filter)
+      Review.find(visible)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(size)
         .populate(REVIEW_POPULATE)
         .lean<ReviewWithRefs[]>(),
-      Review.countDocuments(filter),
+      Review.countDocuments(visible),
     ]);
     res.json(paginated(reviews.map(toReview), total, page, size));
   });
@@ -573,6 +643,7 @@ export function adminRouter() {
       actor,
       'review.visibility',
       `${hidden ? 'Hid' : 'Restored'} a review by ${author ? fullName(author) : 'a former patient'}`,
+      author ? { _id: author._id, email: author.email, name: fullName(author) } : undefined,
     );
     res.status(204).end();
   });
@@ -582,7 +653,10 @@ export function adminRouter() {
   router.get('/messages', async (req, res) => {
     const actor = currentUser(req);
     const { page, limit: size, skip } = pageParams(req, 10);
-    const filter = queryString(req, 'show') === 'unread' ? { read: false } : {};
+    const filter = within(
+      queryString(req, 'show') === 'unread' ? { read: false } : {},
+      (await scopeFor(actor)).messages,
+    );
     const [messages, total] = await Promise.all([
       ContactMessage.find(filter).sort({ createdAt: -1 }).skip(skip).limit(size).lean(),
       ContactMessage.countDocuments(filter),
@@ -601,8 +675,11 @@ export function adminRouter() {
 
   router.patch('/messages/:id', async (req, res) => {
     const { read } = parse(z.object({ read: z.boolean() }), req.body);
-    const result = await ContactMessage.updateOne({ _id: idParam(req) }, { read });
-    if (!result.matchedCount) throw notFound('That message');
+    const message = await ContactMessage.findById(idParam(req));
+    if (!message) throw notFound('That message');
+    assertDemoSafe(currentUser(req), message);
+    message.read = read;
+    await message.save();
     res.status(204).end();
   });
 
@@ -612,7 +689,11 @@ export function adminRouter() {
     if (!message) throw notFound('That message');
     assertDemoSafe(actor, message);
     await message.deleteOne();
-    await audit(actor, 'message.delete', `Deleted a message from ${message.name}`);
+    await audit(actor, 'message.delete', `Deleted a message from ${message.name}`, {
+      _id: message.sender,
+      email: message.email,
+      name: message.name,
+    });
     res.status(204).end();
   });
 
@@ -620,9 +701,10 @@ export function adminRouter() {
 
   router.get('/audit-log', async (req, res) => {
     const { page, limit: size, skip } = pageParams(req, 20);
+    const visible = (await scopeFor(currentUser(req))).auditLog;
     const [entries, total] = await Promise.all([
-      AuditLog.find().sort({ createdAt: -1, _id: -1 }).skip(skip).limit(size).lean(),
-      AuditLog.countDocuments(),
+      AuditLog.find(visible).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(size).lean(),
+      AuditLog.countDocuments(visible),
     ]);
     const items: AuditLogDto[] = entries.map((e) => ({
       id: String(e._id),

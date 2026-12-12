@@ -21,7 +21,7 @@ import { ownProfileQuery } from './own-profile';
 /** Monday of the week containing `date`. */
 const mondayOf = (date: string) => addDaysToKey(date, -((weekdayOf(date) + 6) % 7));
 
-const HOUR_HEIGHT = 56;
+const HOUR_HEIGHT = 76;
 
 const BLOCK: Record<string, string> = {
   pending: 'border-warn bg-warn-soft',
@@ -86,7 +86,7 @@ function Grid({ days, items, daysOff }: WeekProps) {
                   className="absolute inset-x-0.5"
                   style={{
                     top: ((start - first * 60) / 60) * HOUR_HEIGHT,
-                    height: Math.max(26, (length / 60) * HOUR_HEIGHT - 2),
+                    height: Math.max(34, (length / 60) * HOUR_HEIGHT - 2),
                   }}
                 >
                   <Link
@@ -97,16 +97,9 @@ function Grid({ days, items, daysOff }: WeekProps) {
                       BLOCK[a.status],
                     )}
                   >
-                    {length <= 30 ? (
-                      <span className="block truncate pt-1">
-                        <span className="font-semibold">{a.patient.name}</span> {formatTime(a.start)}
-                      </span>
-                    ) : (
-                      <>
-                        <span className="block truncate pt-0.5 font-semibold">{a.patient.name}</span>
-                        <span className="block truncate">{formatTime(a.start)}</span>
-                      </>
-                    )}
+                    {/* Name and time get a line each, so neither cuts the other off. */}
+                    <span className="block truncate pt-0.5 font-semibold">{a.patient.name}</span>
+                    <span className="block truncate">{formatTime(a.start)}</span>
                   </Link>
                 </li>
               );
@@ -142,7 +135,7 @@ function Agenda({ days, items, daysOff }: WeekProps) {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5 font-semibold">
-                          <span className="min-w-0 truncate">{a.patient.name}</span>
+                          <span className="min-w-0 wrap-anywhere">{a.patient.name}</span>
                           {a.mode === 'video' && (
                             <Video className="size-4 shrink-0 text-muted" aria-label="Video visit" />
                           )}

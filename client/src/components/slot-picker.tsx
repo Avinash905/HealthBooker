@@ -7,7 +7,7 @@ import {
   type SlotsResponse,
 } from '@healthbooker/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ErrorState, Skeleton } from '@/components/ui/display';
 import { Input } from '@/components/ui/form';
 import { api } from '@/lib/api';
@@ -48,6 +48,7 @@ export function SlotPicker({ slug, value, onChange }: Props) {
     refetchInterval: 60_000,
   });
 
+  const [picked, setPicked] = useState<string | null>(null);
   const selectedDay = useRef<HTMLButtonElement>(null);
   const loaded = Boolean(days.data);
   useEffect(() => {
@@ -59,24 +60,52 @@ export function SlotPicker({ slug, value, onChange }: Props) {
   const open = slots.data?.slots ?? [];
   const hasFree = open.some((s) => s.available);
 
+  // One part of the day at a time keeps the list short enough to sit beside the booking form.
+  const periods = PERIODS.map((period) => {
+    const group = open.filter((s) => s.time >= period.from && s.time < period.to);
+    return { ...period, slots: group, free: group.filter((s) => s.available).length };
+  }).filter((p) => p.slots.length);
+  const current =
+    periods.find((p) => p.label === picked) ??
+    periods.find((p) => p.slots.some((s) => s.start === value.start)) ??
+    periods.find((p) => p.free) ??
+    periods[0];
+
+  /** The date strip is one tab stop; arrows, Home and End move along it. */
+  const moveDay = (event: KeyboardEvent<HTMLDivElement>) => {
+    const list = days.data ?? [];
+    const at = list.findIndex((d) => d.date === date);
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: list.length - 1 }[event.key];
+    const day = to === undefined ? undefined : list[to];
+    if (!day) return;
+    event.preventDefault();
+    const strip = event.currentTarget;
+    onChange({ date: day.date, start: null });
+    requestAnimationFrame(() => strip.querySelector<HTMLButtonElement>(`[data-date="${day.date}"]`)?.focus());
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div
         role="group"
         aria-label="Choose a day"
+        onKeyDown={moveDay}
         className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 py-1"
       >
         {days.isPending
           ? Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-[4.5rem] w-16 shrink-0" />)
           : days.data.map((day) => {
               const active = day.date === date;
+              const note = day.free ? `${day.free} open` : day.closed ? 'Closed' : day.over ? 'Over' : 'Full';
               return (
                 <button
                   key={day.date}
                   ref={active ? selectedDay : undefined}
                   type="button"
+                  data-date={day.date}
+                  tabIndex={active ? 0 : -1}
                   aria-pressed={active}
-                  aria-label={`${formatKey(day.date, 'EEEE d MMMM')}, ${day.free ? `${day.free} open times` : 'no open times'}`}
+                  aria-label={`${formatKey(day.date, 'EEE d')} ${note}, ${formatKey(day.date, 'EEEE d MMMM')}`}
                   onClick={() => onChange({ date: day.date, start: null })}
                   className={cn(
                     'flex w-16 shrink-0 flex-col items-center rounded-field border py-1.5 transition-colors',
@@ -84,11 +113,12 @@ export function SlotPicker({ slug, value, onChange }: Props) {
                     !active && !day.free && 'text-muted',
                   )}
                 >
-                  <span className="text-xs">{formatKey(day.date, 'EEE')}</span>
+                  {/* The spaces keep the words apart for screen readers and voice control. */}
+                  <span className="text-xs">{formatKey(day.date, 'EEE')}</span>{' '}
                   <span className="font-display text-lg leading-tight font-bold">
                     {formatKey(day.date, 'd')}
-                  </span>
-                  <span className="text-[0.6875rem]">{day.free ? `${day.free} open` : 'Full'}</span>
+                  </span>{' '}
+                  <span className="text-[0.6875rem]">{note}</span>
                 </button>
               );
             })}
@@ -108,37 +138,54 @@ export function SlotPicker({ slug, value, onChange }: Props) {
       </div>
 
       {slots.isPending ? (
-        <div className="grid grid-cols-3 gap-2" role="status" aria-label="Loading times">
-          {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton key={i} className="h-10" />
+        <div className="grid grid-cols-4 gap-2" role="status" aria-label="Loading times">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-9" />
           ))}
         </div>
       ) : slots.isError ? (
         <ErrorState error={slots.error} onRetry={() => void slots.refetch()} />
-      ) : !hasFree ? (
+      ) : !hasFree || !current ? (
         <p className="rounded-field bg-sunken px-4 py-5 text-center text-sm text-muted">
           No open times on this day. Try another one.
         </p>
       ) : (
-        PERIODS.map((period) => {
-          const group = open.filter((s) => s.time >= period.from && s.time < period.to);
-          if (!group.length) return null;
-          return (
-            <div key={period.label} role="group" aria-label={`${period.label} times`}>
-              <p className="mb-1.5 text-sm text-muted">{period.label}</p>
-              <div className="grid grid-cols-3 gap-2">
-                {group.map((slot) => (
-                  <SlotButton
-                    key={slot.start}
-                    slot={slot}
-                    selected={value.start === slot.start}
-                    onSelect={() => onChange({ date, start: slot.start })}
-                  />
-                ))}
-              </div>
-            </div>
-          );
-        })
+        <div className="space-y-2">
+          <div role="group" aria-label="Part of the day" className="flex gap-1 rounded-full bg-sunken p-1">
+            {periods.map((period) => (
+              <button
+                key={period.label}
+                type="button"
+                aria-pressed={period.label === current.label}
+                onClick={() => setPicked(period.label)}
+                className={cn(
+                  'h-8 flex-1 rounded-full text-sm font-semibold',
+                  period.label === current.label
+                    ? 'bg-surface text-ink shadow-sm'
+                    : 'text-muted hover:text-ink',
+                )}
+              >
+                {period.label}
+                <span className="sr-only">, {period.free} open</span>
+              </button>
+            ))}
+          </div>
+          {/* Only two or three rows show at once, so a long morning can't push the form away. */}
+          <div
+            role="group"
+            aria-label={`${current.label} times`}
+            className="-m-0.5 grid max-h-32 grid-cols-4 gap-1.5 overflow-y-auto p-0.5 [@media(max-height:56rem)]:max-h-22"
+          >
+            {current.slots.map((slot) => (
+              <SlotButton
+                key={slot.start}
+                slot={slot}
+                selected={value.start === slot.start}
+                onSelect={() => onChange({ date, start: slot.start })}
+              />
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -161,7 +208,7 @@ function SlotButton({
       aria-pressed={selected}
       onClick={onSelect}
       className={cn(
-        'h-10 rounded-full border text-sm font-semibold tabular-nums transition-colors',
+        'h-9 rounded-full border text-[0.8125rem] font-semibold whitespace-nowrap tabular-nums transition-colors',
         selected
           ? 'border-brand bg-brand text-brand-ink'
           : 'border-brand/30 bg-soft text-soft-ink hover:border-brand',
@@ -169,7 +216,9 @@ function SlotButton({
       )}
     >
       {formatClock(slot.time)}
-      {!slot.available && <span className="sr-only"> (taken)</span>}
+      {!slot.available && (
+        <span className="sr-only">{Date.parse(slot.start) <= Date.now() ? ' (past)' : ' (taken)'}</span>
+      )}
     </button>
   );
 }

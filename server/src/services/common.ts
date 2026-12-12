@@ -2,6 +2,7 @@
 import { TIMEZONE, type NotificationType, type Paginated } from '@healthbooker/shared';
 import type { Request } from 'express';
 import { AuditLog, DoctorProfile, Notification, Review, User, type ObjectId, type UserDoc } from '../models';
+import { isDemoContent, type DemoOwned } from './guards';
 import { fullName } from './serializers';
 
 export function formatWhen(date: Date) {
@@ -12,7 +13,9 @@ export function formatWhen(date: Date) {
     month: 'short',
     hour: 'numeric',
     minute: '2-digit',
-  }).format(date);
+  })
+    .format(date)
+    .replace(/\b(am|pm)\b/, (half) => half.toUpperCase());
 }
 
 export interface NotificationInput {
@@ -23,21 +26,44 @@ export interface NotificationInput {
   appointment?: ObjectId | string;
 }
 
-export async function notify(userId: ObjectId | string, input: NotificationInput) {
-  await Notification.create({ user: userId, ...input });
+/** The person a notification or log entry is about, when it isn't the reader. */
+export type Subject = DemoOwned & { _id?: ObjectId | string | null; email?: string | null };
+
+const aboutFields = (about?: Subject) => ({
+  about: about?._id ?? undefined,
+  aboutEmail: about?.email ?? undefined,
+});
+
+export async function notify(userId: ObjectId | string, input: NotificationInput, about?: Subject) {
+  // The demo accounts are public: they are never told anything about a real person.
+  if (about && !isDemoContent(about) && (await User.exists({ _id: userId, isDemo: true }))) return;
+  await Notification.create({ user: userId, ...input, ...aboutFields(about) });
 }
 
-export async function notifyAdmins(input: NotificationInput) {
-  const admins = await User.find({ role: 'admin', status: 'active' }).select('_id').lean();
-  if (admins.length) await Notification.insertMany(admins.map((a) => ({ user: a._id, ...input })));
+export async function notifyAdmins(input: NotificationInput, about: Subject) {
+  const demo = isDemoContent(about) ? {} : { isDemo: false };
+  const admins = await User.find({ role: 'admin', status: 'active', ...demo })
+    .select('_id')
+    .lean();
+  if (admins.length) {
+    await Notification.insertMany(admins.map((a) => ({ user: a._id, ...input, ...aboutFields(about) })));
+  }
 }
 
-export async function audit(actor: UserDoc, action: string, summary: string) {
+/** `about` is whoever the summary names; `about.name` is exactly how it names them. */
+export async function audit(
+  actor: UserDoc,
+  action: string,
+  summary: string,
+  about?: { _id?: ObjectId | string | null; email?: string | null; name: string },
+) {
   await AuditLog.create({
     actor: actor._id,
     actorName: fullName(actor),
     action,
     summary,
+    ...aboutFields(about),
+    aboutName: about?.name,
     seeded: actor.isDemo,
   });
 }

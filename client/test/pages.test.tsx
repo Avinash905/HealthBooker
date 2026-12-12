@@ -62,6 +62,7 @@ describe('SymptomsPage', () => {
     await user.click(screen.getByRole('checkbox', { name: /Chest pain/i }));
     expect(await screen.findByText('Cardiology')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Call 112');
+    expect(screen.getByText('For chest pain or pressure')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Start over' }));
     expect(screen.getByText(/Choose at least one symptom/)).toBeInTheDocument();

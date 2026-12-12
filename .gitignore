@@ -14,3 +14,6 @@ coverage/
 
 playwright-report/
 test-results/
+
+QA_REPORT.md
+qa-screenshots/

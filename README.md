@@ -50,7 +50,7 @@ Real people sign in with Google. The demo data resets itself every day and from 
 
 ## Run it locally
 
-You need Node 22.12 or newer. No accounts, keys or database are needed.
+You need Node 26 or newer. No accounts, keys or database are needed.
 
 ```powershell
 git clone https://github.com/Avinash905/HealthBooker.git
@@ -71,7 +71,7 @@ The first time it runs, `mongodb-memory-server` downloads a MongoDB binary (abou
 | `npm run test:e2e` | Builds the app and runs the Playwright tests against a throwaway database |
 | `npm run build` / `npm start` | Production build, then serve it on one port |
 | `npm run seed` | Fill the database named in `MONGO_URI` with demo data |
-| `node scripts/shots.mjs <folder>` | Screenshot every page at 375, 768 and 1280 px in light and dark |
+| `node scripts/shots.mjs <folder>` | Screenshot every page at several widths in light and dark |
 
 ## Deploy it (your accounts needed)
 
@@ -83,7 +83,7 @@ The first time it runs, `mongodb-memory-server` downloads a MongoDB binary (abou
    | Variable | Value |
    | --- | --- |
    | `MONGO_URI` | Atlas connection string |
-   | `SESSION_SECRET` | 32 or more random characters |
+   | `SESSION_SECRET` | 32 or more random characters. The server won't start without it once `MONGO_URI` is set |
    | `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID` | the same client ID |
    | `ADMIN_EMAILS` | your Google email, so you become a real admin |
    | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | optional |
@@ -93,6 +93,16 @@ The first time it runs, `mongodb-memory-server` downloads a MongoDB binary (abou
 5. Run `npm run seed` once with `MONGO_URI` pointing at Atlas to load the demo data.
 
 `/api/health` reports the database status, which is handy for an uptime check.
+
+### Demo accounts and real people
+
+The one-click demo accounts are open to anyone, so the server only lets them list, search, open, count or change demo and seeded records. A real person who books a made-up doctor is confirmed automatically, because no demo doctor can see the request. The daily reset rebuilds the demo data and leaves real accounts and their bookings in place.
+
+### Known limits
+
+- Rate limits are counted in memory. On Vercel each function instance keeps its own count, so the limits are looser under load. A shared store would be needed to make them strict.
+- The daily reset writes in bulk to stay well inside the 60 second function limit. It has only been timed against the local in-memory database, not Atlas M0.
+- The prescription PDF embeds fonts for Latin, Greek, Devanagari and Telugu text. For other scripts the app opens the browser's print window instead, where you can save a PDF.
 
 ## Project layout
 

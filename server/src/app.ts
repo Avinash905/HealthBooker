@@ -24,6 +24,7 @@ import { meRouter } from './routes/me';
 import { notificationsRouter } from './routes/notifications';
 import { publicRouter } from './routes/public';
 import { resetDemoData } from './seed/seed';
+import { expireStaleRequests } from './services/appointments';
 
 /** Allows Google's sign-in button and Cloudinary uploads, and little else. */
 const securityHeaders = () =>
@@ -96,6 +97,10 @@ export function createApp() {
   });
 
   api.use('/v1', loadUser);
+  api.use('/v1', async (req, _res, next) => {
+    if (req.user) await expireStaleRequests();
+    next();
+  });
   api.use('/v1/auth', authRouter());
   api.use('/v1/appointments', appointmentsRouter());
   api.use('/v1/reviews', reviewsRouter());

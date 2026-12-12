@@ -10,16 +10,17 @@ import {
   reviewSchema,
   type AppointmentActions,
 } from '@healthbooker/shared';
-import { randomBytes } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { createEvent, type DateArray } from 'ics';
 import { badRequest, conflict, forbidden, isDuplicateKeyError, notFound, parse } from '../errors';
 import { currentUser, idParam, requireAuth } from '../middleware';
-import { Appointment, DoctorProfile, Review, User } from '../models';
+import { Appointment, DoctorProfile, Review, User, type AppointmentDoc, type ObjectId } from '../models';
 import {
   appointmentDto,
   assertSlotBookable,
+  confirmsItself,
   loadForUser,
+  newMeetingUrl,
   saveOrExplain,
   toAppointmentDtos,
   translateSlotError,
@@ -33,7 +34,7 @@ import {
   queryString,
   recomputeRating,
 } from '../services/common';
-import { assertDemoSafe } from '../services/guards';
+import { assertDemoSafe, isDemoContent, scopeFor, within } from '../services/guards';
 import { appointmentActions, fullName, publicPatientName } from '../services/serializers';
 
 const NOT_ALLOWED: Record<keyof AppointmentActions, string> = {
@@ -55,6 +56,30 @@ const ADMIN_VERBS: Partial<Record<keyof AppointmentActions, string>> = {
   canNoShow: 'Marked as missed',
 };
 
+/** When an administrator acts on a visit, the doctor hears about it too. */
+async function tellDoctor(
+  appointment: AppointmentDoc,
+  doctor: { user: ObjectId } | null,
+  type: 'confirmed' | 'completed' | 'no_show',
+  title: string,
+) {
+  if (!doctor) return;
+  const patient = await User.findById(appointment.patient).select('firstName lastName email seeded isDemo');
+  if (!patient) return;
+  const verb = { confirmed: 'confirmed', completed: 'completed', no_show: 'marked as missed' }[type];
+  await notify(
+    doctor.user,
+    {
+      type,
+      title,
+      body: `An administrator ${verb} the visit with ${fullName(patient)} on ${formatWhen(appointment.start)}.`,
+      link: `/app/appointments/${appointment.id}`,
+      appointment: appointment._id,
+    },
+    patient,
+  );
+}
+
 /** Loads the appointment in the URL and checks the signed-in user may perform `action` on it. */
 async function authorize(req: Request, action: keyof AppointmentActions) {
   const user = currentUser(req);
@@ -71,13 +96,14 @@ async function authorize(req: Request, action: keyof AppointmentActions) {
   }
   if (loaded.viewer === 'admin') {
     const patient = await User.findById(loaded.appointment.patient).select(
-      'firstName lastName seeded isDemo',
+      'firstName lastName email seeded isDemo',
     );
     assertDemoSafe(user, patient);
     await audit(
       user,
       'appointment.update',
       `${ADMIN_VERBS[action] ?? 'Updated'} the appointment of ${patient ? fullName(patient) : 'a former patient'}`,
+      patient ? { _id: patient._id, email: patient.email, name: fullName(patient) } : undefined,
     );
   }
   return { ...loaded, user };
@@ -93,8 +119,11 @@ export function appointmentsRouter() {
     const input = parse(bookingSchema, req.body);
 
     const doctor = await DoctorProfile.findOne({ _id: input.doctorId, approvalStatus: 'approved' });
-    const doctorUser = doctor && (await User.findById(doctor.user).select('status').lean());
+    const doctorUser = doctor && (await User.findById(doctor.user).select('status seeded isDemo').lean());
     if (!doctor || doctorUser?.status !== 'active') throw notFound('That doctor');
+    if (user.isDemo && !isDemoContent(doctorUser)) {
+      throw forbidden('The demo account can only book demo doctors.', 'DEMO_LOCKED');
+    }
     if (String(doctor.user) === user.id) {
       throw badRequest("You can't book an appointment with yourself.", 'OWN_BOOKING');
     }
@@ -104,7 +133,10 @@ export function appointmentsRouter() {
     const start = new Date(input.start);
     const end = await assertSlotBookable(doctor, user._id, start);
 
+    const confirmed = confirmsItself(doctorUser, user);
     const appointment = await Appointment.create({
+      status: confirmed ? 'confirmed' : 'pending',
+      meetingUrl: confirmed && input.mode === 'video' ? newMeetingUrl() : '',
       patient: user._id,
       doctor: doctor._id,
       start,
@@ -118,20 +150,35 @@ export function appointmentsRouter() {
     // Notify only after the booking is safely stored.
     const link = `/app/appointments/${appointment.id}`;
     await Promise.all([
-      notify(doctor.user, {
-        type: 'booking',
-        title: 'New appointment request',
-        body: `${fullName(user)} asked for ${formatWhen(start)}.`,
-        link,
-        appointment: appointment._id,
-      }),
-      notify(user._id, {
-        type: 'booking',
-        title: 'Request sent',
-        body: `Dr. ${doctor.name} will confirm your visit on ${formatWhen(start)}.`,
-        link,
-        appointment: appointment._id,
-      }),
+      notify(
+        doctor.user,
+        {
+          type: 'booking',
+          title: 'New appointment request',
+          body: `${fullName(user)} asked for ${formatWhen(start)}.`,
+          link,
+          appointment: appointment._id,
+        },
+        user,
+      ),
+      notify(
+        user._id,
+        confirmed
+          ? {
+              type: 'confirmed',
+              title: 'Appointment confirmed',
+              body: `Dr. ${doctor.name} confirmed your visit on ${formatWhen(start)}.`,
+              link,
+              appointment: appointment._id,
+            }
+          : {
+              type: 'booking',
+              title: 'Request sent',
+              body: `Dr. ${doctor.name} will confirm your visit on ${formatWhen(start)}.`,
+              link,
+              appointment: appointment._id,
+            },
+      ),
     ]);
     res.status(201).json({ appointment: await appointmentDto(appointment._id, 'patient', user) });
   });
@@ -154,7 +201,7 @@ export function appointmentsRouter() {
     if (tab === 'upcoming') Object.assign(filter, { status: { $in: ACTIVE_STATUSES }, end: { $gte: now } });
     else if (tab === 'past') {
       filter.$or = [
-        { status: { $in: ['completed', 'no_show'] } },
+        { status: { $in: ['completed', 'no_show', 'expired'] } },
         { status: { $in: ACTIVE_STATUSES }, end: { $lt: now } },
       ];
     } else if (tab === 'cancelled') filter.status = { $in: ['cancelled', 'declined'] };
@@ -163,13 +210,14 @@ export function appointmentsRouter() {
     if ((APPOINTMENT_STATUSES as readonly string[]).includes(status)) filter.status = status;
 
     const { page, limit, skip } = pageParams(req, 10);
+    const counted = asDoctor ? within(filter, (await scopeFor(user)).appointments) : filter;
     const [items, total] = await Promise.all([
       toAppointmentDtos(filter, asDoctor ? 'doctor' : 'patient', user, {
         sort: tab === 'upcoming' ? 1 : -1,
         skip,
         limit,
       }),
-      Appointment.countDocuments(filter),
+      Appointment.countDocuments(counted),
     ]);
     res.json(paginated(items, total, page, limit));
   });
@@ -202,9 +250,14 @@ export function appointmentsRouter() {
       });
     }
     if (viewer !== 'doctor' && doctor) {
-      const patient = await User.findById(appointment.patient).select('firstName lastName').lean();
-      const by = viewer === 'patient' && patient ? fullName(patient) : 'An administrator';
-      await notify(doctor.user, { ...common, body: `${by} cancelled the visit on ${when}: ${reason}` });
+      const patient = await User.findById(appointment.patient).select(
+        'firstName lastName email seeded isDemo',
+      );
+      const body =
+        viewer === 'patient' && patient
+          ? `${fullName(patient)} cancelled the visit on ${when}: ${reason}`
+          : `An administrator cancelled the visit with ${patient ? fullName(patient) : 'a patient'} on ${when}: ${reason}`;
+      await notify(doctor.user, { ...common, body }, patient ?? undefined);
     }
     res.json({ appointment: await appointmentDto(appointment._id, viewer, user) });
   });
@@ -221,27 +274,47 @@ export function appointmentsRouter() {
     }
     const end = await assertSlotBookable(doctor, user._id, start, appointment.id);
     const previous = appointment.start;
+    const doctorUser = await User.findById(doctor.user).select('seeded isDemo').lean();
+    const confirmed = confirmsItself(doctorUser ?? {}, user);
     // The doctor has to accept the new time, and any old video link stops working.
-    appointment.set({ start, end, status: 'pending', meetingUrl: '' });
+    appointment.set({
+      start,
+      end,
+      status: confirmed ? 'confirmed' : 'pending',
+      meetingUrl: confirmed && appointment.mode === 'video' ? newMeetingUrl() : '',
+    });
     await saveOrExplain(appointment);
 
-    await notify(doctor.user, {
-      type: 'rescheduled',
-      title: 'Appointment moved',
-      body: `${fullName(user)} moved their visit from ${formatWhen(previous)} to ${formatWhen(start)}. Please confirm.`,
-      link: `/app/appointments/${appointment.id}`,
-      appointment: appointment._id,
-    });
+    const link = `/app/appointments/${appointment.id}`;
+    await notify(
+      doctor.user,
+      {
+        type: 'rescheduled',
+        title: 'Appointment moved',
+        body: `${fullName(user)} moved their visit from ${formatWhen(previous)} to ${formatWhen(start)}. Please confirm.`,
+        link,
+        appointment: appointment._id,
+      },
+      user,
+    );
+    if (confirmed) {
+      await notify(user._id, {
+        type: 'confirmed',
+        title: 'New time confirmed',
+        body: `Dr. ${doctor.name} confirmed your visit on ${formatWhen(start)}.`,
+        link,
+        appointment: appointment._id,
+      });
+    }
     res.json({ appointment: await appointmentDto(appointment._id, viewer, user) });
   });
 
   router.post('/:id/confirm', async (req, res) => {
     const { appointment, doctor, viewer, user } = await authorize(req, 'canConfirm');
     appointment.status = 'confirmed';
-    if (appointment.mode === 'video') {
-      appointment.meetingUrl = `https://meet.jit.si/healthbooker-${randomBytes(12).toString('hex')}`;
-    }
+    if (appointment.mode === 'video') appointment.meetingUrl = newMeetingUrl();
     await appointment.save();
+    if (viewer === 'admin') await tellDoctor(appointment, doctor, 'confirmed', 'Appointment confirmed');
     await notify(appointment.patient, {
       type: 'confirmed',
       title: 'Appointment confirmed',
@@ -271,6 +344,7 @@ export function appointmentsRouter() {
     const { appointment, doctor, viewer, user } = await authorize(req, 'canComplete');
     appointment.set({ status: 'completed', meetingUrl: '' });
     await appointment.save();
+    if (viewer === 'admin') await tellDoctor(appointment, doctor, 'completed', 'Visit completed');
     // Always sent to the patient, naming the doctor, whoever pressed the button.
     await notify(appointment.patient, {
       type: 'completed',
@@ -286,6 +360,7 @@ export function appointmentsRouter() {
     const { appointment, doctor, viewer, user } = await authorize(req, 'canNoShow');
     appointment.set({ status: 'no_show', meetingUrl: '' });
     await appointment.save();
+    if (viewer === 'admin') await tellDoctor(appointment, doctor, 'no_show', 'Visit marked as missed');
     await notify(appointment.patient, {
       type: 'no_show',
       title: 'Visit marked as missed',
@@ -383,13 +458,17 @@ export function reviewsRouter() {
     await recomputeRating(appointment.doctor);
     const doctor = await DoctorProfile.findById(appointment.doctor).select('user').lean();
     if (doctor) {
-      await notify(doctor.user, {
-        type: 'review',
-        title: `New ${input.rating}-star review`,
-        body: `${publicPatientName(user)} wrote: "${input.comment.slice(0, 120)}"`,
-        link: '/app/reviews',
-        appointment: appointment._id,
-      });
+      await notify(
+        doctor.user,
+        {
+          type: 'review',
+          title: `New ${input.rating}-star review`,
+          body: `${publicPatientName(user)} wrote: "${input.comment.slice(0, 120)}"`,
+          link: '/app/reviews',
+          appointment: appointment._id,
+        },
+        user,
+      );
     }
     res.status(201).json({ ok: true });
   });

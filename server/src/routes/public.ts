@@ -185,7 +185,14 @@ export function publicRouter() {
     const days = Array.from({ length: count }, (_, i) => {
       const date = addDaysToKey(today, i);
       const slots = slotsWithAvailability(doctor, date, busy.get(String(doctor._id)) ?? []);
-      return { date, free: slots.filter((s) => s.available).length };
+      const now = new Date();
+      return {
+        date,
+        free: slots.filter((s) => s.available).length,
+        // Why there is nothing to book: no hours that day, or they have all gone by.
+        closed: slots.length === 0,
+        over: slots.length > 0 && slots.every((s) => s.start <= now),
+      };
     });
     res.json({ days });
   });
@@ -267,13 +274,17 @@ export function publicRouter() {
     limit(5, 60, 'You have sent several messages already. Please try again in an hour.'),
     async (req, res) => {
       const input = parse(contactSchema, req.body);
-      await ContactMessage.create(input);
-      await notifyAdmins({
-        type: 'message',
-        title: 'New contact message',
-        body: `${input.name}: ${input.subject}`,
-        link: '/admin/messages',
-      });
+      const sender = req.user && !req.user.isDemo ? req.user._id : undefined;
+      await ContactMessage.create({ ...input, sender });
+      await notifyAdmins(
+        {
+          type: 'message',
+          title: 'New contact message',
+          body: `${input.name}: ${input.subject}`,
+          link: '/admin/messages',
+        },
+        { _id: sender, email: input.email },
+      );
       res.status(201).json({ ok: true });
     },
   );

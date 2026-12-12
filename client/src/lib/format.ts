@@ -22,6 +22,13 @@ export function formatDay(value: string | Date) {
 
 export const formatWhen = (value: string | Date) => `${formatDay(value)}, ${formatTime(value)}`;
 
+/** For the middle of a sentence: "today at 7:00 PM", "on Mon, 15 Dec at 7:00 PM". */
+export function formatWhenInSentence(value: string | Date) {
+  const day = formatDay(value);
+  const lead = /^(Today|Tomorrow|Yesterday)$/.test(day) ? day.toLowerCase() : `on ${day}`;
+  return `${lead} at ${formatTime(value)}`;
+}
+
 /** Formats a `YYYY-MM-DD` calendar date without any time-zone shifting. */
 export const formatKey = (dateKey: string, pattern: string) =>
   format(ist(`${dateKey}T12:00:00+05:30`), pattern);

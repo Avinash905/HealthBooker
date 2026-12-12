@@ -5,7 +5,7 @@ import {
   type SpecialtyDto,
   type SpecialtyInput,
 } from '@healthbooker/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -84,6 +84,11 @@ export function AdminSpecialtiesPage() {
   const specialties = useSpecialties();
   const [editing, setEditing] = useState<SpecialtyDto | 'new' | null>(null);
   const [deleting, setDeleting] = useState<SpecialtyDto | null>(null);
+  // Includes suspended doctors, whom the public doctor count leaves out.
+  const inUse = useQuery({
+    queryKey: ['admin', 'specialties-in-use'],
+    queryFn: async () => (await api.get<{ ids: string[] }>('/admin/specialties/in-use')).ids,
+  });
   const remove = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/specialties/${id}`),
     onSuccess: () => toast.success('Specialty deleted'),
@@ -108,36 +113,46 @@ export function AdminSpecialtiesPage() {
         <ErrorState error={specialties.error} onRetry={() => void specialties.refetch()} />
       ) : (
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {specialties.data.map((s) => (
-            <li key={s.id} className="card flex items-start gap-3 p-4">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-card bg-soft text-soft-ink">
-                <SpecialtyIcon name={s.icon} className="size-6" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-bold">{s.name}</p>
-                <p className="line-clamp-2 text-sm text-muted">{s.description}</p>
-                <p className="mt-1 text-sm font-semibold">{plural(s.doctorCount, 'doctor')}</p>
-              </div>
-              <div className="flex gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Edit ${s.name}`}
-                  onClick={() => setEditing(s)}
-                >
-                  <Pencil />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Delete ${s.name}`}
-                  onClick={() => setDeleting(s)}
-                >
-                  <Trash2 />
-                </Button>
-              </div>
-            </li>
-          ))}
+          {specialties.data.map((s) => {
+            const used = inUse.data?.includes(s.id) ?? true;
+            return (
+              <li key={s.id} className="card flex flex-wrap items-start gap-3 p-4">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-card bg-soft text-soft-ink">
+                  <SpecialtyIcon name={s.icon} className="size-6" />
+                </span>
+                <div className="min-w-36 flex-1">
+                  <p className="font-bold wrap-anywhere">{s.name}</p>
+                  <p className="line-clamp-2 text-sm text-muted">{s.description}</p>
+                  <p className="mt-1 text-sm font-semibold">{plural(s.doctorCount, 'doctor')}</p>
+                  {used && (
+                    <p id={`in-use-${s.id}`} className="text-sm text-muted">
+                      Can’t be deleted while doctors are listed under it.
+                    </p>
+                  )}
+                </div>
+                <div className="ml-auto flex gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Edit ${s.name}`}
+                    onClick={() => setEditing(s)}
+                  >
+                    <Pencil />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Delete ${s.name}`}
+                    aria-describedby={used ? `in-use-${s.id}` : undefined}
+                    disabled={used}
+                    onClick={() => setDeleting(s)}
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
       {editing && (
@@ -155,11 +170,7 @@ export function AdminSpecialtiesPage() {
           onOpenChange={() => setDeleting(null)}
           destructive
           title={`Delete ${deleting.name}?`}
-          description={
-            deleting.doctorCount
-              ? `${plural(deleting.doctorCount, 'doctor')} are listed here, so the server will refuse. Move them first.`
-              : 'This can’t be undone.'
-          }
+          description="This can’t be undone."
           confirmLabel="Delete specialty"
           onConfirm={() => remove.mutateAsync(deleting.id)}
         />

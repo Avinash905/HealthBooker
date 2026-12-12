@@ -4,7 +4,12 @@ import { ChevronLeft, MapPin } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { Seo } from '@/components/common';
-import { AppointmentActionButtons, CalendarMenu, JoinVideoButton } from '@/components/appointment-actions';
+import {
+  AppointmentActionButtons,
+  CalendarMenu,
+  CutoffNote,
+  JoinVideoButton,
+} from '@/components/appointment-actions';
 import { VisitNotes } from '@/components/visit-notes';
 import { Button } from '@/components/ui/button';
 import {
@@ -84,6 +89,10 @@ function View({ appointment }: { appointment: AppointmentDto }) {
             </Detail>
           )}
         </dl>
+
+        <div className="mt-4 empty:hidden">
+          <CutoffNote appointment={appointment} />
+        </div>
 
         <div className="mt-5 flex flex-wrap gap-2 border-t pt-4 empty:hidden">
           <JoinVideoButton appointment={appointment} />

@@ -57,7 +57,7 @@ export function PatientsPage() {
                 <Photo src={p.avatarUrl} name={p.name} className="size-12" />
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">{p.name}</p>
-                  <p className="text-sm text-muted capitalize">
+                  <p className="text-sm text-muted">
                     {[p.age && `${p.age} years`, p.gender].filter(Boolean).join(', ')}
                   </p>
                   {p.phone && (

@@ -1,5 +1,10 @@
 /** Every button that changes an appointment. The server says which ones are allowed. */
-import { VIDEO_JOIN_EARLY_MINUTES, type AppointmentDto } from '@healthbooker/shared';
+import {
+  CANCEL_CUTOFF_HOURS,
+  istDateKey,
+  VIDEO_JOIN_EARLY_MINUTES,
+  type AppointmentDto,
+} from '@healthbooker/shared';
 import { useMutation } from '@tanstack/react-query';
 import { CalendarPlus, Check, Download, Star, Video } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -74,12 +79,23 @@ function RescheduleDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const [choice, setChoice] = useState<SlotChoice>({ date: null, start: null });
+  // Opens on the day the visit is booked for.
+  const [choice, setChoice] = useState<SlotChoice>(() => {
+    const booked = istDateKey(new Date(appointment.start));
+    return { date: booked >= istDateKey() ? booked : null, start: null };
+  });
   const refresh = useRefreshAppointments();
   const move = useMutation({
-    mutationFn: () => api.post(`/appointments/${appointment.id}/reschedule`, { start: choice.start }),
-    onSuccess: () => {
-      toast.success('New time sent to the doctor to confirm');
+    mutationFn: () =>
+      api.post<{ appointment: AppointmentDto }>(`/appointments/${appointment.id}/reschedule`, {
+        start: choice.start,
+      }),
+    onSuccess: ({ appointment: moved }) => {
+      toast.success(
+        moved.status === 'confirmed'
+          ? 'Visit moved to the new time'
+          : 'New time sent to the doctor to confirm',
+      );
       refresh();
       onClose();
     },
@@ -193,6 +209,19 @@ function ReviewDialog({
         </Button>
       </form>
     </Modal>
+  );
+}
+
+/** Says why a patient's upcoming visit has no Cancel or Reschedule button. */
+export const changesClosed = (a: AppointmentDto) =>
+  a.viewer === 'patient' && isActive(a) && !a.actions.canCancel;
+
+export function CutoffNote({ appointment }: { appointment: AppointmentDto }) {
+  if (!changesClosed(appointment)) return null;
+  return (
+    <p className="text-sm text-muted">
+      Changes close {CANCEL_CUTOFF_HOURS} hours before the visit, so it can’t be cancelled or moved now.
+    </p>
   );
 }
 

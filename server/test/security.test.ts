@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Appointment, User } from '../src/models';
 import {
@@ -160,6 +161,28 @@ describe('API basics', () => {
     const res = await anonymous().get('/api/v1/config').set('Origin', 'https://evil.example');
     expect(res.headers['content-security-policy']).toBeDefined();
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  // On Vercel the HTML pages are static files, so their policy is written out again in vercel.json.
+  it('gives the static pages the same content policy as the API', async () => {
+    const vercel = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')) as {
+      headers: { headers: { key: string; value: string }[] }[];
+    };
+    const forPages = vercel.headers
+      .flatMap((h) => h.headers)
+      .find((h) => h.key === 'Content-Security-Policy')!.value;
+    const directives = (policy: string) =>
+      new Map(
+        policy.split(';').map((part) => {
+          const [name, ...values] = part.trim().split(/\s+/);
+          return [name!, values.join(' ')];
+        }),
+      );
+    const api = directives((await anonymous().get('/api/v1/config')).headers['content-security-policy']!);
+    const pages = directives(forPages);
+    for (const name of ['default', 'script', 'style', 'img', 'font', 'connect', 'frame', 'worker']) {
+      expect(pages.get(`${name}-src`), `${name}-src`).toBe(api.get(`${name}-src`));
+    }
   });
 
   it('answers a malformed body with a 400', async () => {

@@ -2,6 +2,8 @@
 import { ACTIVE_STATUSES } from '@healthbooker/shared';
 import {
   Appointment,
+  AuditLog,
+  ContactMessage,
   DoctorProfile,
   Notification,
   Review,
@@ -10,7 +12,6 @@ import {
   type UserDoc,
 } from '../models';
 import { formatWhen, notify, recomputeRating } from './common';
-import { fullName } from './serializers';
 
 async function deleteAppointments(ids: ObjectId[]) {
   await Promise.all([
@@ -20,8 +21,11 @@ async function deleteAppointments(ids: ObjectId[]) {
   ]);
 }
 
-/** Removes a doctor profile with all its appointments and reviews. The account stays. */
-export async function deleteDoctorProfile(profileId: ObjectId) {
+/**
+ * Removes a doctor profile with all its appointments and reviews. The account stays.
+ * `namedInNotices` is false when the account itself is being deleted.
+ */
+export async function deleteDoctorProfile(profileId: ObjectId, { namedInNotices = true } = {}) {
   const profile = await DoctorProfile.findById(profileId);
   if (!profile) return;
 
@@ -34,7 +38,7 @@ export async function deleteDoctorProfile(profileId: ObjectId) {
       await notify(a.patient, {
         type: 'cancelled',
         title: 'Appointment cancelled',
-        body: `Dr. ${profile.name} is no longer on HealthBooker, so your visit on ${formatWhen(a.start)} was cancelled.`,
+        body: `${namedInNotices ? `Dr. ${profile.name}` : 'Your doctor'} is no longer on HealthBooker, so your visit on ${formatWhen(a.start)} was cancelled.`,
         link: '/doctors',
       });
     }
@@ -47,31 +51,56 @@ export async function deleteDoctorProfile(profileId: ObjectId) {
   ]);
 }
 
+/** Takes a deleted person's name out of the admin inbox, notifications and audit log. */
+async function forget(user: UserDoc) {
+  await ContactMessage.deleteMany({ $or: [{ sender: user._id }, { email: user.email }] });
+  await Notification.deleteMany({
+    $or: [{ user: user._id }, { about: user._id }, { aboutEmail: user.email }],
+  });
+
+  const entries = await AuditLog.find({
+    $or: [{ about: user._id }, { aboutEmail: user.email }, { actor: user._id }],
+  });
+  for (const entry of entries) {
+    const named = String(entry.about) === user.id || entry.aboutEmail === user.email;
+    if (named && entry.aboutName) {
+      entry.summary = entry.summary.split(entry.aboutName).join('(deleted account)');
+    }
+    if (named) entry.set({ about: undefined, aboutEmail: undefined, aboutName: undefined });
+    if (String(entry.actor) === user.id) entry.actorName = 'Deleted account';
+    await entry.save();
+  }
+}
+
 export async function deleteUserAccount(user: UserDoc) {
   const profile = await DoctorProfile.findOne({ user: user._id }).select('_id');
-  if (profile) await deleteDoctorProfile(profile._id);
+  if (profile) await deleteDoctorProfile(profile._id, { namedInNotices: false });
 
   const appointments = await Appointment.find({ patient: user._id }).select('doctor start status').lean();
   const reviewedDoctors = await Review.distinct('doctor', { patient: user._id });
   await deleteAppointments(appointments.map((a) => a._id));
   await Review.deleteMany({ patient: user._id });
   for (const doctorId of reviewedDoctors) await recomputeRating(doctorId);
+  await forget(user);
 
   const now = new Date();
   for (const a of appointments) {
     if (a.start > now && (ACTIVE_STATUSES as string[]).includes(a.status)) {
       const doctor = await DoctorProfile.findById(a.doctor).select('user').lean();
       if (doctor) {
-        await notify(doctor.user, {
-          type: 'cancelled',
-          title: 'Appointment cancelled',
-          body: `${fullName(user)} closed their account. The visit on ${formatWhen(a.start)} is cancelled.`,
-          link: '/app/appointments',
-        });
+        await notify(
+          doctor.user,
+          {
+            type: 'cancelled',
+            title: 'Appointment cancelled',
+            body: `A patient closed their account. The visit on ${formatWhen(a.start)} is cancelled.`,
+            link: '/app/appointments',
+          },
+          { seeded: user.seeded, isDemo: user.isDemo },
+        );
       }
     }
   }
 
-  await Notification.deleteMany({ user: user._id });
   await user.deleteOne();
 }

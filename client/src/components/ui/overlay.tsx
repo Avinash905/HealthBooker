@@ -1,7 +1,8 @@
 /** Dialogs and menus. Radix handles focus trapping, Escape and returning focus. */
 import { X } from 'lucide-react';
 import { AlertDialog, Dialog, DropdownMenu } from 'radix-ui';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { focusPage } from '@/lib/focus';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
 import { Field, Textarea } from './form';
@@ -13,6 +14,25 @@ const panel =
   'inset-x-0 bottom-0 rounded-t-2xl data-[state=open]:animate-sheet-up ' +
   'sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border sm:data-[state=open]:animate-fade-in';
 
+/**
+ * These dialogs are opened from state rather than a Radix trigger, so Radix has nothing to
+ * return focus to. Remember what had it, and give it back on close.
+ */
+function useReturnFocus() {
+  const opener = useRef<HTMLElement | null>(null);
+  return {
+    onOpenAutoFocus: () => {
+      opener.current = document.activeElement as HTMLElement | null;
+    },
+    onCloseAutoFocus: (event: Event) => {
+      event.preventDefault();
+      // The button is gone if the action used it up (a cancelled visit has no Cancel button).
+      if (opener.current?.isConnected) opener.current.focus();
+      else focusPage();
+    },
+  };
+}
+
 interface ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -23,12 +43,14 @@ interface ModalProps {
 }
 
 export function Modal({ open, onOpenChange, title, description, children, className }: ModalProps) {
+  const returnFocus = useReturnFocus();
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={backdrop} />
         <Dialog.Content
           className={cn(panel, 'sm:max-w-lg', className)}
+          {...returnFocus}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
           <div className="flex items-start justify-between gap-4 border-b px-5 py-4">
@@ -70,6 +92,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const returnFocus = useReturnFocus();
 
   const change = (next: boolean) => {
     if (!next) {
@@ -101,6 +124,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         <AlertDialog.Overlay className={backdrop} />
         <AlertDialog.Content
           className={cn(panel, 'p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:max-w-md')}
+          {...returnFocus}
         >
           <AlertDialog.Title className="font-display text-lg font-bold">{title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 text-sm leading-relaxed text-muted">

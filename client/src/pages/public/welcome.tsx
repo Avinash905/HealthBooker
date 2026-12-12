@@ -39,7 +39,9 @@ export function WelcomePage() {
     <div className="container-page max-w-md py-12">
       <Seo title="Finish setting up" />
       <h1 className="text-2xl font-extrabold">Welcome, {user.firstName}</h1>
-      <p className="mt-2 text-muted">Two quick details so doctors can reach you about your visit.</p>
+      <p className="mt-2 text-muted">
+        Two quick details, both needed, so doctors can reach you about your visit.
+      </p>
       <form
         className="card mt-6 space-y-4 p-5"
         noValidate
@@ -48,12 +50,12 @@ export function WelcomePage() {
         <Field
           label="Mobile number"
           error={errors.phone?.message}
-          hint="10 digits. Only your doctor can see it."
+          hint="10 digits. Doctors you book and HealthBooker’s admins can see it."
         >
-          <Input type="tel" inputMode="numeric" autoComplete="tel" {...form.register('phone')} />
+          <Input type="tel" inputMode="numeric" autoComplete="tel" required {...form.register('phone')} />
         </Field>
         <Field label="City" error={errors.city?.message}>
-          <Select {...form.register('city')} defaultValue="">
+          <Select {...form.register('city')} defaultValue="" required>
             <option value="" disabled>
               Choose your city
             </option>

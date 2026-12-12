@@ -15,6 +15,8 @@ export const APPOINTMENT_STATUSES = [
   'cancelled',
   'declined',
   'no_show',
+  /** A request nobody answered before its start time. */
+  'expired',
 ] as const;
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 
@@ -28,6 +30,7 @@ export const STATUS_LABELS: Record<AppointmentStatus, string> = {
   cancelled: 'Cancelled',
   declined: 'Declined',
   no_show: 'No-show',
+  expired: 'Expired',
 };
 
 export const VISIT_MODES = ['clinic', 'video'] as const;

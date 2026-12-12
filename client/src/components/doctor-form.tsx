@@ -92,22 +92,30 @@ export function DoctorForm({ defaultValues, withRegistration, submitLabel, pendi
           <Input {...form.register('registrationNo')} />
         </Field>
       )}
-      <Field
-        label="Qualifications"
-        hint="Separate with commas."
-        error={
-          errors.qualifications?.message ??
-          (errors.qualifications?.[0] ? 'Check each qualification' : undefined)
-        }
-      >
-        <Controller
-          control={form.control}
-          name="qualifications"
-          render={({ field }) => (
-            <ListInput ref={field.ref} placeholder="MBBS, MD" value={field.value} onChange={field.onChange} />
-          )}
-        />
-      </Field>
+      {/* Field wraps the input itself, not the Controller, so the label and errors reach it. */}
+      <Controller
+        control={form.control}
+        name="qualifications"
+        render={({ field }) => (
+          <Field
+            label="Qualifications"
+            hint="Separate with commas."
+            error={
+              errors.qualifications?.message ??
+              (errors.qualifications?.[0] ? 'Check each qualification' : undefined)
+            }
+          >
+            <ListInput
+              ref={field.ref}
+              name={field.name}
+              onBlur={field.onBlur}
+              placeholder="MBBS, MD"
+              value={field.value}
+              onChange={field.onChange}
+            />
+          </Field>
+        )}
+      />
       <Field label="Years of experience" error={errors.experienceYears?.message}>
         <Input
           type="number"

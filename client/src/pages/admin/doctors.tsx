@@ -81,7 +81,7 @@ export function AdminDoctorsPage() {
               {
                 header: 'Doctor',
                 cell: (d) => (
-                  <span className="flex items-center gap-3">
+                  <span className="flex items-center gap-3 xl:max-w-56">
                     <Photo src={d.avatarUrl} name={d.name} className="size-9 rounded-full" />
                     <span className="min-w-0">
                       <Link
@@ -90,7 +90,9 @@ export function AdminDoctorsPage() {
                       >
                         {d.name}
                       </Link>
-                      <span className="block truncate text-sm font-normal text-muted">{d.email}</span>
+                      <span className="block truncate text-sm font-normal text-muted" title={d.email}>
+                        {d.email}
+                      </span>
                     </span>
                   </span>
                 ),

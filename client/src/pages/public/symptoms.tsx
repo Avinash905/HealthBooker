@@ -18,7 +18,6 @@ export function SymptomsPage() {
 
   const area = BODY_AREAS.find((a) => a.id === areaId)!;
   const suggestions = suggestSpecialties(selected, forChild);
-  const labels = new Map(BODY_AREAS.flatMap((a) => a.symptoms.map((s) => [s.id, s.label] as const)));
   const toggle = (id: string) =>
     setSelected((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
 
@@ -113,7 +112,7 @@ export function SymptomsPage() {
                         <h3 className="font-bold">{specialty.name}</h3>
                         <p className="text-sm text-muted">
                           {suggestion.matched.length
-                            ? `For ${suggestion.matched.map((id) => labels.get(id)?.toLowerCase()).join(', ')}`
+                            ? `For ${suggestion.matched.map((label) => label.toLowerCase()).join(', ')}`
                             : 'A good first stop for children'}
                         </p>
                       </div>
@@ -124,9 +123,7 @@ export function SymptomsPage() {
                       size="sm"
                       className="mt-3 w-full"
                     >
-                      <Link to={`/doctors?specialty=${specialty.slug}`}>
-                        See {specialty.name.toLowerCase()} doctors
-                      </Link>
+                      <Link to={`/doctors?specialty=${specialty.slug}`}>See {specialty.name} doctors</Link>
                     </Button>
                   </article>
                 );

@@ -1,7 +1,7 @@
 import { MODE_LABELS, type AppointmentDto } from '@healthbooker/shared';
 import { Building2, Video } from 'lucide-react';
 import { Link } from 'react-router';
-import { AppointmentActionButtons, JoinVideoButton } from '@/components/appointment-actions';
+import { AppointmentActionButtons, CutoffNote, JoinVideoButton } from '@/components/appointment-actions';
 import { Photo, StatusPill } from '@/components/ui/display';
 import { formatDay, formatTime } from '@/lib/format';
 
@@ -19,7 +19,9 @@ export function AppointmentCard({
   const forDoctor = appointment.viewer === 'doctor';
   const person = forDoctor ? appointment.patient : appointment.doctor;
   const ModeIcon = appointment.mode === 'video' ? Video : Building2;
-  const hasActions = actions && Object.values(appointment.actions).some(Boolean);
+  // Notes are edited on the visit's own page, so they don't need a row of buttons here.
+  const hasActions =
+    actions && Object.entries(appointment.actions).some(([key, on]) => on && key !== 'canEditNotes');
 
   return (
     <article className="card p-4" data-testid="appointment-card">
@@ -46,6 +48,13 @@ export function AppointmentCard({
               {MODE_LABELS[appointment.mode]}
             </span>
           </p>
+          {appointment.review && (
+            <p className="mt-1 text-sm text-muted">
+              {forDoctor ? 'Reviewed by the patient' : 'You reviewed this visit'}: {appointment.review.rating}{' '}
+              out of 5 stars
+            </p>
+          )}
+          {actions && <CutoffNote appointment={appointment} />}
           {appointment.cancelReason && (
             <p className="mt-1 text-sm text-muted">Reason: {appointment.cancelReason}</p>
           )}

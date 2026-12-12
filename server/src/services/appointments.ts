@@ -1,15 +1,35 @@
 import { ACTIVE_STATUSES, istDateKey, type AppointmentDto, type Role } from '@healthbooker/shared';
+import { randomBytes } from 'node:crypto';
 import { badRequest, conflict, isDuplicateKeyError, notFound } from '../errors';
 import {
   Appointment,
   DoctorProfile,
   Review,
   type AppointmentDoc,
+  User,
   type ObjectId,
   type UserDoc,
 } from '../models';
+import { isDemoContent, scopeFor, within, type DemoOwned } from './guards';
 import { APPOINTMENT_POPULATE, toAppointment, type AppointmentWithRefs } from './serializers';
 import { busyTimes, generateSlots, isBookableDate, type Schedule } from './slots';
+
+/**
+ * Nobody would answer a real person's request to a demo doctor: the demo doctor account is public
+ * and is not shown real bookings. So those are confirmed at once.
+ */
+export const confirmsItself = (doctorUser: DemoOwned, patient: DemoOwned) =>
+  isDemoContent(doctorUser) && !isDemoContent(patient);
+
+export const newMeetingUrl = () => `https://meet.jit.si/healthbooker-${randomBytes(12).toString('hex')}`;
+
+/**
+ * A request nobody answered before it was due is no longer a request. Swept when a signed-in
+ * user calls the API, so no timer has to run (Vercel Functions have none).
+ */
+export async function expireStaleRequests(now = new Date()) {
+  await Appointment.updateMany({ status: 'pending', start: { $lte: now } }, { status: 'expired' });
+}
 
 /**
  * Works out how a user relates to an appointment. Anyone unrelated gets a 404,
@@ -25,6 +45,11 @@ export async function loadForUser(id: string, user: UserDoc) {
   else if (doctor && String(doctor.user) === user.id && user.role === 'doctor') viewer = 'doctor';
   else if (user.role === 'admin') viewer = 'admin';
   if (!viewer) throw notFound('That appointment');
+  // To a demo doctor or admin, a real patient's appointment does not exist.
+  if (user.isDemo && viewer !== 'patient') {
+    const patient = await User.findById(appointment.patient).select('seeded isDemo').lean();
+    if (patient && !isDemoContent(patient)) throw notFound('That appointment');
+  }
 
   return { appointment, doctor, viewer };
 }
@@ -36,29 +61,20 @@ export async function toAppointmentDtos(
   user: UserDoc,
   options: { sort?: 1 | -1; skip?: number; limit?: number } = {},
 ): Promise<AppointmentDto[]> {
-  const rows = await Appointment.find(filter)
+  const visible = viewer === 'patient' ? filter : within(filter, (await scopeFor(user)).appointments);
+  const rows = await Appointment.find(visible)
     .sort({ start: options.sort ?? 1 })
     .skip(options.skip ?? 0)
     .limit(options.limit ?? 100)
-    .populate([
-      { ...APPOINTMENT_POPULATE[0], select: `${APPOINTMENT_POPULATE[0].select} seeded isDemo` },
-      APPOINTMENT_POPULATE[1],
-    ])
-    .lean<(AppointmentWithRefs & { patient: { seeded?: boolean; isDemo?: boolean } | null })[]>();
+    .populate(APPOINTMENT_POPULATE)
+    .lean<AppointmentWithRefs[]>();
 
   const reviews = await Review.find({ appointment: { $in: rows.map((r) => r._id) } })
     .select('appointment rating comment')
     .lean();
   const byAppointment = new Map(reviews.map((r) => [String(r.appointment), r]));
 
-  return rows.map((row) => {
-    const dto = toAppointment(row, viewer, byAppointment.get(String(row._id)) ?? null);
-    // Public demo accounts must never reveal a real person's phone number.
-    if (user.isDemo && viewer !== 'patient' && !row.patient?.seeded && !row.patient?.isDemo) {
-      dto.patient.phone = '';
-    }
-    return dto;
-  });
+  return rows.map((row) => toAppointment(row, viewer, byAppointment.get(String(row._id)) ?? null));
 }
 
 export async function appointmentDto(id: unknown, viewer: Role, user: UserDoc) {

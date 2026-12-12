@@ -337,8 +337,16 @@ function TopSearch({ role }: { role: Role }) {
     const q = String(new FormData(event.currentTarget).get('q') ?? '').trim();
     void navigate(`${admin ? '/admin/users' : '/doctors'}${q ? `?q=${encodeURIComponent(q)}` : ''}`);
   };
-  return (
-    <form role="search" onSubmit={submit} className="relative hidden max-w-sm flex-1 sm:block">
+  const [open, setOpen] = useState(false);
+  const form = (className: string) => (
+    <form
+      role="search"
+      onSubmit={(e) => {
+        setOpen(false);
+        submit(e);
+      }}
+      className={cn('relative', className)}
+    >
       <Search
         className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
         aria-hidden
@@ -348,9 +356,32 @@ function TopSearch({ role }: { role: Role }) {
         type="search"
         aria-label={label}
         placeholder={label}
-        className="h-10 w-full rounded-full border border-field/50 bg-surface pr-4 pl-9 text-sm placeholder:text-muted"
+        className="h-10 w-full rounded-full border border-field/50 bg-surface pr-4 pl-9 text-base placeholder:text-muted sm:text-sm"
       />
     </form>
+  );
+  return (
+    <>
+      {form('hidden max-w-sm flex-1 sm:block')}
+      {/* Patients have a Find tab on phones; everyone else opens the search from here. */}
+      {role !== 'patient' && (
+        <>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-full sm:hidden"
+            aria-label={label}
+            onClick={() => setOpen(true)}
+          >
+            <Search />
+          </Button>
+          <Modal open={open} onOpenChange={setOpen} title={label}>
+            {form('block')}
+            <p className="mt-2 text-sm text-muted">Type a name, then press Enter.</p>
+          </Modal>
+        </>
+      )}
+    </>
   );
 }
 
@@ -380,7 +411,7 @@ export function AppShell() {
             <UserMenu user={user} />
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-28 sm:px-6 md:pb-10">
+        <main id="main" className="in-app mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-28 sm:px-6 md:pb-10">
           <Outlet />
         </main>
       </div>

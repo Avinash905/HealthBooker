@@ -18,14 +18,14 @@ interface Props<T> {
   label: string;
 }
 
-/** A table on wide screens and a stack of cards on phones, so nothing needs sideways scrolling. */
+/** A table on wide screens and cards below that, so nothing needs sideways scrolling. */
 export function DataTable<T>({ rows, columns, rowKey, actions, label }: Props<T>) {
-  const wide = useMediaQuery('(min-width: 768px)');
+  const wide = useMediaQuery('(min-width: 1280px)');
 
   if (!wide) {
     const [title, ...rest] = columns;
     return (
-      <ul className="space-y-3" aria-label={label}>
+      <ul className="grid grid-cols-1 items-start gap-3 md:grid-cols-2" aria-label={label}>
         {rows.map((row) => (
           <li key={rowKey(row)} className="card p-4">
             <div className="font-semibold">{title!.cell(row)}</div>
@@ -51,12 +51,12 @@ export function DataTable<T>({ rows, columns, rowKey, actions, label }: Props<T>
         <thead className="border-b bg-sunken text-muted">
           <tr>
             {columns.map((column) => (
-              <th key={column.header} scope="col" className={cn('px-4 py-3 font-semibold', column.className)}>
+              <th key={column.header} scope="col" className={cn('px-3 py-3 font-semibold', column.className)}>
                 {column.header}
               </th>
             ))}
             {actions && (
-              <th scope="col" className="px-4 py-3 text-right font-semibold">
+              <th scope="col" className="px-3 py-3 text-right font-semibold">
                 Actions
               </th>
             )}
@@ -66,13 +66,13 @@ export function DataTable<T>({ rows, columns, rowKey, actions, label }: Props<T>
           {rows.map((row) => (
             <tr key={rowKey(row)} className="hover:bg-sunken/50">
               {columns.map((column) => (
-                <td key={column.header} className={cn('px-4 py-3 align-middle', column.className)}>
+                <td key={column.header} className={cn('px-3 py-3 align-middle', column.className)}>
                   {column.cell(row)}
                 </td>
               ))}
               {actions && (
-                <td className="px-4 py-3">
-                  <div className="flex justify-end gap-2">{actions(row)}</div>
+                <td className="px-3 py-3">
+                  <div className="flex min-w-56 flex-wrap justify-end gap-2">{actions(row)}</div>
                 </td>
               )}
             </tr>

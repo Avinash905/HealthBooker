@@ -26,6 +26,8 @@ export const queryClient: QueryClient = new QueryClient({
     },
   }),
   defaultOptions: {
+    // Send straight away even when offline, so the button gets an answer instead of spinning.
+    mutations: { networkMode: 'always' },
     queries: {
       staleTime: 30_000,
       // Retrying a 4xx never helps.

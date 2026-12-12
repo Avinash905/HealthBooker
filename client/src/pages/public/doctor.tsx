@@ -88,7 +88,7 @@ function Profile({ doctor }: { doctor: DoctorDetailDto }) {
   )}`;
 
   return (
-    <div className="container-page grid grid-cols-1 items-start gap-8 py-6 pb-28 lg:grid-cols-[minmax(0,1fr)_24rem] lg:py-10">
+    <div className="container-page grid grid-cols-1 items-start gap-8 py-6 pb-28 lg:grid-cols-[minmax(0,1fr)_24rem] lg:pt-6 lg:pb-10">
       <Seo
         title={`${doctor.name}, ${doctor.specialty.name} in ${doctor.clinic.city}`}
         description={`Book ${doctor.name}, ${doctor.specialty.name.toLowerCase()} with ${doctor.experienceYears} years of experience in ${doctor.clinic.city}.`}
@@ -160,15 +160,15 @@ function Profile({ doctor }: { doctor: DoctorDetailDto }) {
 
       {desktop ? (
         <aside
-          className="card sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto p-5"
+          className="card sticky top-[4.5rem] max-h-[calc(100dvh-6rem)] overflow-y-auto px-5 py-4 [--panel-pad:1rem]"
           aria-label="Book an appointment"
         >
-          <h2 className="mb-4 text-lg font-bold">Book an appointment</h2>
+          <h2 className="mb-2 text-lg font-bold">Book an appointment</h2>
           <BookingPanel key={doctor.id} doctor={doctor} />
         </aside>
       ) : (
         <>
-          <div className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="fixed inset-x-0 bottom-[var(--bottom-bar,0px)] z-30 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <SlotChip start={doctor.nextSlot} className="order-first max-w-full" />
             <p className="font-display text-lg font-bold">{formatFee(doctor.fee)}</p>
             <Button

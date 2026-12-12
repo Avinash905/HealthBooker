@@ -21,7 +21,7 @@ import { api } from '@/lib/api';
 import { FAQS } from '@/lib/faq';
 import { formatCount } from '@/lib/format';
 import { useSpecialties } from '@/lib/hooks';
-import { toQuery } from '@/lib/utils';
+import { cn, toQuery } from '@/lib/utils';
 
 function useFeatured() {
   return useQuery({
@@ -68,50 +68,54 @@ function HeroSearch() {
   );
 }
 
-/** Real doctors with their real next open time. */
-function HeroDoctors({ doctors }: { doctors: DoctorCardDto[] | undefined }) {
+/**
+ * Real doctors with their real next open time. The whole avatar is shown, with the name and the
+ * time under it rather than on top of it.
+ */
+function HeroDoctors({ featured }: { featured: ReturnType<typeof useFeatured> }) {
   // Doctors with something open make the best first impression.
-  const picks = doctors && [...doctors].sort((a, b) => Number(!a.nextSlot) - Number(!b.nextSlot)).slice(0, 4);
+  const picks = featured.data
+    ? [...featured.data].sort((a, b) => Number(!a.nextSlot) - Number(!b.nextSlot)).slice(0, 4)
+    : undefined;
+  if (featured.isError) return <ErrorState error={featured.error} onRetry={() => void featured.refetch()} />;
+  if (picks && !picks.length) return null;
   return (
     <MotionConfig reducedMotion="user">
-      <ul className="grid grid-cols-2 gap-3 sm:gap-4" aria-label="Doctors with open times">
+      <ul className="grid grid-cols-2 gap-3 pb-6 sm:gap-4" aria-label="Doctors with open times">
         {(picks ?? Array.from({ length: 4 }, () => null)).map((doctor, i) => (
-          <li key={doctor?.id ?? i} className={i % 2 ? 'translate-y-5 sm:translate-y-8' : undefined}>
+          <motion.li
+            key={doctor?.id ?? i}
+            className={cn('flex', i % 2 && 'relative top-6')}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.08 * i, duration: 0.35 }}
+          >
             {doctor ? (
               <Link
                 to={`/doctors/${doctor.slug}`}
-                className="group relative block overflow-hidden rounded-2xl"
+                className="card flex w-full flex-col items-center p-3 text-center shadow-pop transition-colors hover:border-brand sm:p-4"
               >
                 <Photo
                   src={doctor.avatarUrl}
                   name={doctor.name}
                   eager
-                  className="aspect-[4/5] size-full rounded-2xl text-ink transition-transform duration-300 group-hover:scale-[1.03] sm:aspect-square"
+                  className="aspect-square h-auto w-full max-w-36 rounded-2xl"
                 />
-                <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent px-3 pt-10 pb-3 text-white">
-                  <span className="block truncate font-display text-sm font-bold sm:text-base">
-                    {doctor.name}
-                  </span>
-                  <span className="block truncate text-xs text-white/85">{doctor.specialty.name}</span>
+                <span className="mt-2.5 font-display text-sm leading-snug font-bold text-balance sm:text-base">
+                  {doctor.name}
                 </span>
-                {doctor.nextSlot && (
-                  <motion.span
-                    className="absolute top-2 left-2 max-w-[calc(100%-1rem)]"
-                    initial={{ opacity: 0, scale: 0.6, y: 8 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={{ delay: 0.35 + i * 0.22, type: 'spring', stiffness: 320, damping: 20 }}
-                  >
-                    <SlotChip
-                      start={doctor.nextSlot}
-                      className="rounded-xl whitespace-normal shadow-pop sm:rounded-full sm:whitespace-nowrap"
-                    />
-                  </motion.span>
-                )}
+                <span className="mt-0.5 text-xs text-muted sm:text-sm">{doctor.specialty.name}</span>
+                <span className="mt-auto pt-2.5">
+                  <SlotChip
+                    start={doctor.nextSlot}
+                    className="justify-center rounded-xl px-2 whitespace-normal sm:rounded-full sm:px-3"
+                  />
+                </span>
               </Link>
             ) : (
-              <Skeleton className="aspect-[4/5] rounded-2xl sm:aspect-square" />
+              <Skeleton className="h-60 w-full rounded-card" />
             )}
-          </li>
+          </motion.li>
         ))}
       </ul>
     </MotionConfig>
@@ -286,8 +290,8 @@ export function HomePage() {
             </Link>
           </p>
         </div>
-        <div className="mx-auto w-full max-w-md pb-5 sm:pb-8 lg:max-w-none">
-          <HeroDoctors doctors={featured.data} />
+        <div className="mx-auto w-full max-w-md lg:max-w-none">
+          <HeroDoctors featured={featured} />
         </div>
       </section>
 

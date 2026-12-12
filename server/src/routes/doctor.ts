@@ -19,6 +19,7 @@ import { badRequest, conflict, forbidden, notFound, parse } from '../errors';
 import { currentUser, requireAuth, requireRole } from '../middleware';
 import { Appointment, DoctorProfile, Review, Specialty, User } from '../models';
 import { toAppointmentDtos } from '../services/appointments';
+import { scopeFor, within } from '../services/guards';
 import { notifyAdmins, pageParams, paginated, queryString, uniqueDoctorSlug } from '../services/common';
 import {
   ageFrom,
@@ -82,12 +83,15 @@ export function applicationsRouter() {
         availability: DEFAULT_HOURS,
       });
     }
-    await notifyAdmins({
-      type: 'application',
-      title: 'New doctor application',
-      body: `${fields.name} applied to join as a doctor.`,
-      link: '/admin/applications',
-    });
+    await notifyAdmins(
+      {
+        type: 'application',
+        title: 'New doctor application',
+        body: `${fields.name} applied to join as a doctor.`,
+        link: '/admin/applications',
+      },
+      user,
+    );
     const saved = await DoctorProfile.findOne({ user: user._id })
       .populate(DOCTOR_POPULATE)
       .lean<DoctorWithRefs>();
@@ -135,6 +139,10 @@ export function doctorAreaRouter() {
     const input = parse(availabilitySchema, req.body);
     const profile = await ownProfile(req);
     const today = istDateKey();
+    // A day off already saved may have gone by since; a newly typed past date is a mistake.
+    if (input.daysOff.some((day) => day < today && !profile.daysOff.includes(day))) {
+      throw badRequest('A day off has to be today or later.', 'PAST_DATE');
+    }
     await DoctorProfile.updateOne(
       { _id: profile._id },
       { ...input, daysOff: [...new Set(input.daysOff)].filter((d) => d >= today).sort() },
@@ -154,6 +162,7 @@ export function doctorAreaRouter() {
     const monthStart = fromIst(`${today.slice(0, 7)}-01`);
     const pendingFilter = { ...mine, status: 'pending' as const, start: { $gt: now } };
     const closingFilter = { ...mine, status: 'confirmed' as const, end: { $lt: now } };
+    const scope = await scopeFor(user);
 
     const [todayList, pending, needsClosing, pendingCount, weekCount, completedTotal, monthCompleted] =
       await Promise.all([
@@ -168,14 +177,21 @@ export function doctorAreaRouter() {
         ),
         toAppointmentDtos(pendingFilter, 'doctor', user, { limit: 6 }),
         toAppointmentDtos(closingFilter, 'doctor', user, { sort: -1, limit: 6 }),
-        Appointment.countDocuments(pendingFilter),
-        Appointment.countDocuments({
-          ...mine,
-          status: { $in: [...ACTIVE_STATUSES, 'completed', 'no_show'] },
-          start: { $gte: fromIst(monday), $lt: fromIst(addDaysToKey(monday, 7)) },
-        }),
-        Appointment.countDocuments({ ...mine, status: 'completed' }),
-        Appointment.find({ ...mine, status: 'completed', start: { $gte: monthStart } })
+        Appointment.countDocuments(within(pendingFilter, scope.appointments)),
+        Appointment.countDocuments(
+          within(
+            {
+              ...mine,
+              status: { $in: [...ACTIVE_STATUSES, 'completed', 'no_show'] },
+              start: { $gte: fromIst(monday), $lt: fromIst(addDaysToKey(monday, 7)) },
+            },
+            scope.appointments,
+          ),
+        ),
+        Appointment.countDocuments(within({ ...mine, status: 'completed' }, scope.appointments)),
+        Appointment.find(
+          within({ ...mine, status: 'completed', start: { $gte: monthStart } }, scope.appointments),
+        )
           .select('fee')
           .lean(),
       ]);
@@ -218,10 +234,10 @@ export function doctorAreaRouter() {
   router.get('/patients', async (req, res) => {
     const user = currentUser(req);
     const profile = await ownProfile(req);
-    const appointments = await Appointment.find({
-      doctor: profile._id,
-      status: { $in: [...ACTIVE_STATUSES, 'completed'] },
-    })
+    const scope = await scopeFor(user);
+    const appointments = await Appointment.find(
+      within({ doctor: profile._id, status: { $in: [...ACTIVE_STATUSES, 'completed'] } }, scope.appointments),
+    )
       .sort({ start: 1 })
       .select('patient start status')
       .lean();
@@ -235,12 +251,11 @@ export function doctorAreaRouter() {
         const own = appointments.filter((a) => String(a.patient) === String(p._id));
         const visits = own.filter((a) => a.status === 'completed');
         const next = own.find((a) => a.status !== 'completed' && a.start > now);
-        const hideContact = user.isDemo && !p.seeded && !p.isDemo;
         return {
           id: String(p._id),
           name: fullName(p),
           avatarUrl: p.avatarUrl,
-          phone: hideContact ? '' : p.phone,
+          phone: p.phone,
           gender: p.gender as Gender | '',
           age: ageFrom(p.dateOfBirth),
           visits: visits.length,
@@ -256,7 +271,8 @@ export function doctorAreaRouter() {
 
   router.get('/reviews', async (req, res) => {
     const profile = await ownProfile(req);
-    const filter = { doctor: profile._id, hidden: false };
+    const scope = await scopeFor(currentUser(req));
+    const filter = within({ doctor: profile._id, hidden: false }, scope.reviews);
     const { page, limit, skip } = pageParams(req, 10);
     const [reviews, total, ratings] = await Promise.all([
       Review.find(filter)

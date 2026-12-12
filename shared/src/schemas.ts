@@ -41,7 +41,7 @@ export const googleLoginSchema = z.object({ credential: z.string().min(10).max(8
 export const demoLoginSchema = z.object({ role: z.enum(ROLES) });
 
 export const onboardingSchema = z.object({
-  phone: phoneSchema,
+  phone: z.string().trim().min(1, 'Enter your mobile number').pipe(phoneSchema),
   city: z.enum(CITIES, { error: 'Choose your city' }),
 });
 

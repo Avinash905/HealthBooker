@@ -165,7 +165,10 @@ function Editor({ profile }: { profile: DoctorOwnProfile }) {
           Patients can’t book these dates. Visits already booked stay in your calendar.
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <Field label="Date">
+          <Field
+            label="Date"
+            error={newDayOff && newDayOff < istDateKey() ? 'Pick today or a later date.' : undefined}
+          >
             <Input
               type="date"
               min={istDateKey()}
@@ -176,7 +179,7 @@ function Editor({ profile }: { profile: DoctorOwnProfile }) {
           </Field>
           <Button
             variant="outline"
-            disabled={!newDayOff}
+            disabled={!newDayOff || newDayOff < istDateKey()}
             onClick={() => {
               setDaysOff([...new Set([...daysOff, newDayOff])].sort());
               setNewDayOff('');
