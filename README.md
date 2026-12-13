@@ -1,199 +1,123 @@
-<div id="top">
-<h1 align="center">HealthBooker 🧑‍⚕️</h1>
+# HealthBooker
 
-<div align="center">
-  <br>
-  <img src="https://img.shields.io/github/repo-size/Avinash905/HealthBooker?style=for-the-badge" />
-  <img src="https://img.shields.io/github/issues/Avinash905/HealthBooker?style=for-the-badge" />
-    <img src="https://img.shields.io/github/issues-closed-raw/Avinash905/HealthBooker?style=for-the-badge" />
-    <img src="https://img.shields.io/github/last-commit/Avinash905/HealthBooker?style=for-the-badge" />
-    <img src="https://img.shields.io/github/issues-pr/Avinash905/HealthBooker?style=for-the-badge" />
-    <img src="https://img.shields.io/github/issues-pr-closed-raw/Avinash905/HealthBooker?style=for-the-badge" />
-    <img src="https://img.shields.io/github/forks/Avinash905/HealthBooker?style=for-the-badge" />
-    <img src="https://img.shields.io/github/stars/Avinash905/HealthBooker?style=for-the-badge" />
-    <img src="https://img.shields.io/github/contributors-anon/Avinash905/HealthBooker?style=for-the-badge" />
-  </div>
-  <br>
+A doctor-appointment app for patients, doctors and admins. Patients find a doctor, see real open times and book one. Doctors run their schedule and write visit notes. Admins keep the platform tidy.
 
-<h3>📝 Description :</h3> 
-Welcome to our comprehensive healthcare platform! Our website offers a seamless experience for users and doctors alike. Sign up or log in to unlock a range of features. Easily browse through a list of available doctors, manage your profile, and submit queries effortlessly. Stay updated with notifications and enjoy secure access to your information. Aspiring doctors can apply through our user-friendly system. Book appointments with your preferred doctors and track their completion status. Admin features ensure smooth operations, including approval of doctor applications and user management. Rest assured, all data is stored securely. Join us to experience a new era of convenient and efficient healthcare interactions.
+This is a portfolio project. Every doctor, patient and review is made up, and the app is not a medical service. In an emergency, call your local emergency number.
 
-<br/>
+![Home page](docs/screenshots/home.jpg)
 
----
+## Try it
 
-### 🌐 Link:
+Open the app and press one of the **Continue as** buttons on the login page. No sign-up, no password.
 
-<h4> Live Site: https://healthbooker.onrender.com/ </h4>
+| Demo account | What you can do |
+| --- | --- |
+| Patient | Book, reschedule and cancel visits, review a finished visit, save favorites, read visit notes |
+| Doctor | Accept or decline requests, week calendar, set hours and days off, write notes and prescriptions |
+| Admin | KPI overview, users, doctors, applications, appointments, specialties, reviews, messages, audit log |
 
-<br>
+Real people sign in with Google. The demo data resets itself every day and from the admin overview.
 
-### 🛠️ Tools and technologies used :
+## Features
 
-<div align=center>
+- **Booking that cannot double-book.** A database index stops two people taking the same time, and a patient cannot hold two overlapping visits. Taken times show as struck out, and a stale pick explains itself instead of failing.
+- **Search and filters** by name, specialty, city, fee, experience, rating, visit type and "available today". Filters, sort and page live in the address, so links can be shared.
+- **Clinic and video visits.** Video visits get a Jitsi link that opens 10 minutes before the start.
+- **Reschedule, cancel with a reason, accept, decline, complete, no-show**, each with a notification to the other side.
+- **Add to calendar** as an `.ics` file or a Google Calendar link.
+- **Visit notes and prescription**, with a PDF download made in the browser.
+- **Favorites**, a 24-hour reminder banner and a mock payment status.
+- **Which doctor do I need?** A symptom picker that suggests specialties from a fixed table. No AI, and it warns about emergencies.
+- **Become a doctor.** Patients apply, admins approve or reject with a reason.
+- **Admin tools** with an audit log, a bookings-per-day chart, and a demo reset.
+- **Light and dark mode**, self-hosted fonts, keyboard friendly, checked with axe.
+- **Responsive.** Sidebar on desktop, bottom tab bar on phones, tables become card lists on small screens.
 
-<a href="https://www.w3.org/html/" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white" alt="html5"/> </a>
-<a href="https://www.w3schools.com/css/" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white" alt="css3" /> </a>
-<a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="javascript"/> </a>
-<a href="https://reactjs.org/" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=white&color=148dff" alt="react" /> </a>
-<a href="https://nodejs.org" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/Node.js-8A2BE2?style=for-the-badge&logo=Node.js&color=b3ffb0" alt="nodejs" /> </a>
-<a href="https://expressjs.com" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/Express.js-404D59?style=for-the-badge&color=008712" alt="express"/> </a>
-<a href="https://www.mongodb.com/" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/MongoDB-4EA94B?style=for-the-badge&logo=mongodb&logoColor=white" alt="mongodb" /> </a>
-<a href="https://redux-toolkit.js.org/" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/Redux-593D88?style=for-the-badge&logo=redux&logoColor=white" alt="redux-toolkit" /> </a>
+| | |
+| --- | --- |
+| ![Doctor profile](docs/screenshots/doctor-profile.jpg) | ![Patient dashboard](docs/screenshots/patient-dashboard.jpg) |
+| ![Symptom guide](docs/screenshots/symptom-guide.jpg) | ![Doctor calendar](docs/screenshots/doctor-calendar.jpg) |
+| ![Admin overview in dark mode](docs/screenshots/admin-overview-dark.jpg) | ![Mobile, dark](docs/screenshots/home-mobile-dark.jpg) |
 
-</div>
+## Tech
 
-<br>
+- **Client:** React 19, Vite 8, TypeScript 6, Tailwind CSS 4, React Router 8, TanStack Query, React Hook Form with zod, Radix primitives, Recharts, motion, `@react-pdf/renderer`
+- **Avatars:** illustrated (DiceBear Lorelei, CC0), drawn by the server from a seed. No stock photos of real people.
+- **Server:** Node, Express 5, Mongoose 9, zod 4, helmet, rate limiting, signed session cookie (`jose`), `google-auth-library`, Cloudinary for photos
+- **Shared:** one package of zod schemas, types and IST time helpers used by both sides
+- **Tests:** Vitest and Supertest (API, with Google verification mocked), Testing Library (components), Playwright with axe (end to end)
+- **Hosting:** built for Vercel (static client and the Express app as a Vercel Function, daily cron for the demo reset) with MongoDB Atlas free tier
 
-### 👋 Connect with me:
+## Run it locally
 
-<div align=center>
+You need Node 26 or newer. No accounts, keys or database are needed.
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2.svg?style=for-the-badge&logo=LinkedIn&logoColor=white)](https://www.linkedin.com/in/dunna-avinash)
-[![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Avinash905)
-<a href="mailto:avinash.90527@gmail.com" target="_blank"><img alt="Gmail" src="https://img.shields.io/badge/Gmail-D14836?style=for-the-badge&logo=gmail&logoColor=white" /></a>
-[![Twitter](https://img.shields.io/badge/Twitter-1DA1F2?style=for-the-badge&logo=twitter&logoColor=white)](https://twitter.com/avinashdunna)
-
-</div>
-
-<br>
-
----
-
-<p align="right"><a href="#top">Back to Top</a></p>
-
-### 📃Features :
-
-<ul>
-  <li><strong>User Registration and Login:</strong> Enabling user registration and login functionality is the foundation of any user-oriented platform.</li>
-  <li><strong>View Available Doctors:</strong> Allowing users to easily view the list of available doctors helps them find the right medical professional for their needs.</li>
-  <li><strong>Update Profile:</strong> Providing users with the ability to update their profiles keeps their information accurate and up to date.</li>
-  <li><strong>Contact Section for Queries:</strong> Including a contact section for user queries enhances user engagement and customer support.</li>
-  <li><strong>Notifications Tab:</strong> A notifications tab helps users stay informed about updates, appointments, and application statuses.</li>
-  <li><strong>Admin Management System:</strong> An admin management system is crucial for overseeing users, appointments, and doctor applications.</li>
-  <li><strong>Access Control:</strong> Restricting access to certain sections like notifications, profile, appointments, and doctor applications to logged-in users ensures data privacy and security.</li>
-  <li><strong>Doctor Application:</strong> Allowing users to apply to become a doctor on the site expands the pool of medical professionals and adds value to the platform.</li>
-  <li><strong>Book Appointments:</strong> Enabling users to book appointments with their preferred doctors streamlines the process of accessing medical services.</li>
-  <li><strong>Admin Approval for Doctor Requests:</strong> Admin approval for doctor applications ensures that only qualified professionals are listed on the platform.</li>
-  <li><strong>User and Doctor Removal:</strong> Admin's ability to remove users or doctors from the site is crucial for maintaining the platform's integrity.</li>
-  <li><strong>Appointment Marking:</strong> Allowing doctors and admin to mark appointments as completed ensures proper record-keeping.</li>
-  <li><strong>Application and Appointment Notifications:</strong> Sending notifications to users, doctors, and admins about application statuses and appointment updates enhances communication.</li>
-  <li><strong>Data Storage and Security:</strong> Storing all data in a database ensures data integrity, security, and easy retrieval of information.</li>
-</ul>
-
-<hr/>
-
-<p align="right"><a href="#top">Back to Top</a></p>
-
-### Steps to run the project on your local machine
-
-<ol>
-<li>Fork this repository</li>
-<li>Open terminal or command prompt on your local machine. Run the following command to clone the repository:</li>
-
-```
-git clone https://github.com/your-username/your-repo.git
+```powershell
+git clone https://github.com/Avinash905/HealthBooker.git
+cd HealthBooker
+npm install
+npm run dev
 ```
 
-Replace **your-username** with your GitHub username and **your-repo** with the name of your repository.
+Open http://localhost:5173. With `MONGO_URI` unset, an in-memory MongoDB starts and fills with demo data (36 doctors, about 100 users, 370 appointments). Without `VITE_GOOGLE_CLIENT_ID` the Google button is hidden and the demo logins still work. Without Cloudinary keys, photo upload keeps your current avatar and says why.
 
-<li>Open the project and rename <strong>.env.example</strong> files to <strong>.env</strong> in both client and root directory.</li>
+The first time it runs, `mongodb-memory-server` downloads a MongoDB binary (about 150 MB). It is cached after that.
 
-<li>Add your own environment variables to these both files.</li>
+### Other commands
 
-<li>To run the backend, open a new terminal and execute:</li>
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Lint, typecheck and unit tests |
+| `npm run test:e2e` | Builds the app and runs the Playwright tests against a throwaway database |
+| `npm run build` / `npm start` | Production build, then serve it on one port |
+| `npm run seed` | Fill the database named in `MONGO_URI` with demo data |
+| `node scripts/shots.mjs <folder>` | Screenshot every page at several widths in light and dark |
+
+## Deploy it (your accounts needed)
+
+1. **Google sign-in.** In Google Cloud Console create an OAuth consent screen and an OAuth client of type *Web application*. Add your site URL and `http://localhost:5173` as authorized JavaScript origins. Copy the client ID.
+2. **MongoDB Atlas.** Create a free M0 cluster, a database user, allow network access from anywhere (Vercel has no fixed IPs), and copy the connection string.
+3. **Cloudinary (optional).** A free account gives you the three `CLOUDINARY_*` values for profile photos.
+4. **Vercel.** Import the repository. The build settings come from `vercel.json`. Add these environment variables:
+
+   | Variable | Value |
+   | --- | --- |
+   | `MONGO_URI` | Atlas connection string |
+   | `SESSION_SECRET` | 32 or more random characters. The server won't start without it once `MONGO_URI` is set |
+   | `TRUST_PROXY` | Only when self-hosting behind your own proxy: how many proxies are in front (usually `1`). Vercel and Render are detected. Leave it unset with no proxy, or a faked `X-Forwarded-For` header gets round the rate limits |
+   | `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID` | the same client ID |
+   | `ADMIN_EMAILS` | your Google email, so you become a real admin |
+   | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | optional |
+   | `CRON_SECRET` | any random string; Vercel Cron sends it for the daily reset |
+   | `VITE_SITE_URL` | the deployed URL, for link previews |
+
+5. Run `npm run seed` once with `MONGO_URI` pointing at Atlas to load the demo data.
+
+`/api/health` reports the database status, which is handy for an uptime check.
+
+### Demo accounts and real people
+
+The one-click demo accounts are open to anyone, so the server only lets them list, search, open, count or change demo and seeded records. A real person who books a made-up doctor is confirmed automatically, because no demo doctor can see the request. The daily reset rebuilds the demo data and leaves real accounts and their bookings in place.
+
+### Known limits
+
+- Rate limits are counted in memory. On Vercel each function instance keeps its own count, so the limits are looser under load. A shared store would be needed to make them strict.
+- The daily reset writes in bulk to stay well inside the 60 second function limit. It has only been timed against the local in-memory database, not Atlas M0.
+- The prescription PDF embeds fonts for Latin, Greek, Devanagari and Telugu text. For other scripts the app opens the browser's print window instead, where you can save a PDF.
+
+## Project layout
 
 ```
-npm start
+client/   React app (pages, components, layouts, lib)
+server/   Express app (routes, models, seed, tests); src/index.ts listens, src/app.ts is exported for Vercel
+shared/   zod schemas, types and constants used by both
+e2e/      Playwright tests
+api/      Vercel Function entry
+scripts/  dev runner, screenshots, icon generator
 ```
 
-<li>To run the frontend, open a new terminal and run 'cd client/' to go to client directory and execute: </li>
+The previous version of this project is kept under the `v1-legacy` tag.
 
-```
-npm start
-```
+## Licence
 
-</ol>
-
-### To access the admin dashboard
-
-<ol>
-<li>Download the project from the git repository</li>
-<li>You need to create your own MongoDB instance and add the MongoDB url to the .env file</li>
-<li>Register on the website and go to your MongoDB and manually change the 'isAdmin' field of the account you want to make admin in the DB to 'true' and then log in back on the site</li>
-<li>Now you will be able to access the admin dashboard</li>
-</ol>
-
----
-
-<p align="right"><a href="#top">Back to Top</a></p>
-
-### Home page
-
-<img src="./client/src/images/full_pic.png" alt='home'/>
-
-### Sign up page
-
-<img src="./client/src/images/signup.png" alt='signup'/>
-
-### Sign in page
-
-<img src="./client/src/images/signin.png" alt='signin'/>
-
-### Profile page
-
-<img src="./client/src/images/profile.png" alt='profile'/>
-
-### All Doctors page
-
-<img src="./client/src/images/doctors.png" alt='doctors'/>
-
-### Apply for doctor page
-
-<img src="./client/src/images/docapply.png" alt='applyfordoctor'/>
-
-### Admin all users dashboard
-
-<img src="./client/src/images/users.png" alt='users'/>
-
-### Admin all applications page
-
-<img src="./client/src/images/applications.png" alt='applications'/>
-
-### Book Appointment page
-
-<img src="./client/src/images/bookappointment.png" alt='bookappointment'/>
-
-### Users all appointments page
-
-<img src="./client/src/images/userappointments.png" alt='appointments'/>
-
-### Doctors all appointments page
-
-<img src="./client/src/images/doctorappointments.png" alt='appointments'/>
-
-### Notifications page
-
-<img src="./client/src/images/notifications.png" alt='notifications'/>
-
----
-
-<br/>
-
-### 🛡️ License
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
-
-Terms and conditions for use, reproduction and distribution are under the [MIT License](https://opensource.org/license/mit/).
-
-<br/>
-
----
-
-<h3 align="center"> Give it a 🌟 if you 🧡 this repository </h3>
-
----
-
-<p align="right"><a href="#top">Back to Top</a></p>
-
-</div>
+MIT. See [LICENSE](LICENSE).

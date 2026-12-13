@@ -1,49 +1,53 @@
 {
-  "name": "client",
-  "version": "0.1.0",
+  "name": "@healthbooker/client",
+  "version": "3.0.0",
   "private": true,
-  "dependencies": {
-    "@reduxjs/toolkit": "^1.9.1",
-    "@testing-library/jest-dom": "^5.16.5",
-    "@testing-library/react": "^13.4.0",
-    "@testing-library/user-event": "^13.5.0",
-    "axios": "^1.2.5",
-    "jwt-decode": "^3.1.2",
-    "react": "^18.2.0",
-    "react-countup": "^6.4.1",
-    "react-dom": "^18.2.0",
-    "react-hot-toast": "^2.4.0",
-    "react-icons": "^4.7.1",
-    "react-redux": "^8.0.5",
-    "react-router-dom": "^6.8.0",
-    "react-router-hash-link": "^2.4.3",
-    "react-scripts": "5.0.1",
-    "react-spinners": "^0.13.8",
-    "react-time-picker": "^5.2.0",
-    "web-vitals": "^2.1.4"
-  },
+  "type": "module",
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
   },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
+  "dependencies": {
+    "@date-fns/tz": "1.5.0",
+    "@fontsource-variable/inter": "5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+    "@fontsource/noto-sans": "5.3.1",
+    "@fontsource/noto-sans-devanagari": "5.3.2",
+    "@fontsource/noto-sans-telugu": "5.3.1",
+    "@healthbooker/shared": "*",
+    "@hookform/resolvers": "7.0.13",
+    "@react-oauth/google": "0.13.5",
+    "@react-pdf/renderer": "4.9.2",
+    "@tanstack/react-query": "5.108.7",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "date-fns": "4.4.0",
+    "lucide-react": "1.90.0",
+    "motion": "15.0.2",
+    "radix-ui": "1.8.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.93.0",
+    "react-router": "8.5.4",
+    "recharts": "3.11.3",
+    "sonner": "2.0.8",
+    "tailwind-merge": "3.7.3",
+    "zod": "4.6.7"
   },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "31.2.0",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
   }
 }
