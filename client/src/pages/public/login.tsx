@@ -79,7 +79,8 @@ export function LoginPage() {
         </p>
 
         {googleReady && (
-          <div className="mt-6 min-h-11" data-testid="google-sign-in">
+          // Google's frame is light-only: on a dark page the browser paints it white unless this box is light too.
+          <div className="mt-6 min-h-11 scheme-light" data-testid="google-sign-in">
             <GoogleOAuthProvider clientId={clientId!}>
               <GoogleLogin
                 text="continue_with"

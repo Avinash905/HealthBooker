@@ -4,6 +4,7 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": "client/dist",
+  "regions": ["bom1"],
   "functions": {
     "api/index.js": { "maxDuration": 60 }
   },
