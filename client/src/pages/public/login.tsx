@@ -80,7 +80,8 @@ export function LoginPage() {
 
         {googleReady && (
           // Google's frame is light-only: on a dark page the browser paints it white unless this box is light too.
-          <div className="mt-6 min-h-11 scheme-light" data-testid="google-sign-in">
+          // It also loads below Google's placeholder button, so lay it on top or two buttons flash.
+          <div className="mt-6 min-h-11 scheme-light [&_iframe]:absolute!" data-testid="google-sign-in">
             <GoogleOAuthProvider clientId={clientId!}>
               <GoogleLogin
                 text="continue_with"
