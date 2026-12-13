@@ -1,6 +1,5 @@
 import { Moon, Sun } from 'lucide-react';
 import { useEffect } from 'react';
-import { useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/lib/theme';
 
@@ -13,15 +12,13 @@ const DEFAULT_DESCRIPTION =
 
 /** Per-page title, description and share-card text. */
 export function Seo({ title, description = DEFAULT_DESCRIPTION }: { title: string; description?: string }) {
-  const { pathname } = useLocation();
   useEffect(() => {
     const full = title.includes('HealthBooker') ? title : `${title} | HealthBooker`;
     document.title = full;
     setMeta('meta[name="description"]', description);
     setMeta('meta[property="og:title"]', full);
     setMeta('meta[property="og:description"]', description);
-    setMeta('meta[property="og:url"]', window.location.origin + pathname);
-  }, [title, description, pathname]);
+  }, [title, description]);
   return null;
 }
 

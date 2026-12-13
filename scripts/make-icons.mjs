@@ -1,7 +1,7 @@
 // Renders the app icons and the social share image from small HTML pages.
 // Run with: node scripts/make-icons.mjs   (uses the installed Edge, or PW_CHANNEL)
 import { chromium } from '@playwright/test';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const out = fileURLToPath(new URL('../client/public/', import.meta.url));
@@ -42,5 +42,20 @@ await shot(icon(192, 24), 192, 192, 'icon-192.png');
 await shot(icon(512, 64), 512, 512, 'icon-512.png');
 await shot(icon(180, 20), 180, 180, 'apple-touch-icon.png');
 await shot(og, 1200, 630, 'og.png');
+
+// favicon.ico for anything that ignores the SVG: an .ico is a 22-byte header in front of a PNG.
+await shot(icon(48, 0), 48, 48, 'favicon.png');
+const png = await readFile(out + 'favicon.png');
+await rm(out + 'favicon.png');
+const head = Buffer.alloc(22);
+head.writeUInt16LE(1, 2); // type: icon
+head.writeUInt16LE(1, 4); // one image
+head.writeUInt8(48, 6);
+head.writeUInt8(48, 7);
+head.writeUInt16LE(1, 10);
+head.writeUInt16LE(32, 12);
+head.writeUInt32LE(png.length, 14);
+head.writeUInt32LE(22, 18);
+await writeFile(out + 'favicon.ico', Buffer.concat([head, png]));
 await browser.close();
 console.log('Wrote icons and og.png to', out);

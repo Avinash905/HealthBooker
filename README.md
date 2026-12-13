@@ -1,5 +1,7 @@
 # HealthBooker
 
+**Live demo: [healthbookerapp.vercel.app](https://healthbookerapp.vercel.app)**
+
 A doctor-appointment app for patients, doctors and admins. Patients find a doctor, see real open times and book one. Doctors run their schedule and write visit notes. Admins keep the platform tidy.
 
 This is a portfolio project. Every doctor, patient and review is made up, and the app is not a medical service. In an emergency, call your local emergency number.
@@ -8,7 +10,7 @@ This is a portfolio project. Every doctor, patient and review is made up, and th
 
 ## Try it
 
-Open the app and press one of the **Continue as** buttons on the login page. No sign-up, no password.
+Open the [login page](https://healthbookerapp.vercel.app/login) and press one of the **Continue as** buttons on the login page. No sign-up, no password.
 
 | Demo account | What you can do |
 | --- | --- |
