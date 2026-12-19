@@ -1,5 +1,6 @@
 import { Moon, Sun } from 'lucide-react';
 import { useEffect } from 'react';
+import { useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/lib/theme';
 
@@ -10,8 +11,40 @@ function setMeta(selector: string, content: string) {
 const DEFAULT_DESCRIPTION =
   'Find a doctor, see their open times and book a clinic or video visit in under a minute. A demo healthcare booking app.';
 
-/** Per-page title, description and share-card text. */
-export function Seo({ title, description = DEFAULT_DESCRIPTION }: { title: string; description?: string }) {
+/** Adds, updates or removes one `<link>`/`<meta>` tag in the head. */
+function setHeadTag(tag: 'link' | 'meta', key: string, attrs: Record<string, string> | null) {
+  let el = document.head.querySelector<HTMLElement>(`${tag}[data-seo="${key}"]`);
+  if (!attrs) return el?.remove();
+  if (!el) {
+    el = document.createElement(tag);
+    el.dataset.seo = key;
+    document.head.append(el);
+  }
+  for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+}
+
+/**
+ * Per-page title, description and share-card text. The canonical link drops the query
+ * (filters, sort, page), so search engines treat every variant as one page.
+ */
+export function Seo({
+  title,
+  description = DEFAULT_DESCRIPTION,
+  noindex = false,
+}: {
+  title: string;
+  description?: string;
+  noindex?: boolean;
+}) {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    setHeadTag(
+      'link',
+      'canonical',
+      noindex ? null : { rel: 'canonical', href: window.location.origin + pathname },
+    );
+    setHeadTag('meta', 'robots', noindex ? { name: 'robots', content: 'noindex' } : null);
+  }, [noindex, pathname]);
   useEffect(() => {
     const full = title.includes('HealthBooker') ? title : `${title} | HealthBooker`;
     document.title = full;

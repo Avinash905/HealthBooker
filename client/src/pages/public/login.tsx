@@ -69,7 +69,11 @@ export function LoginPage() {
 
   return (
     <div className="container-page grid grid-cols-1 gap-8 py-8 lg:min-h-[36rem] lg:grid-cols-2 lg:py-12">
-      <Seo title="Log in" description="Log in with Google, or try a demo account without signing up." />
+      <Seo
+        title="Log in"
+        noindex
+        description="Log in with Google, or try a demo account without signing up."
+      />
       <div className="mx-auto flex w-full max-w-md flex-col justify-center">
         <h1 className="text-3xl font-extrabold">Log in to HealthBooker</h1>
         <p className="mt-2 text-muted">

@@ -39,7 +39,7 @@ export function WelcomePage() {
 
   return (
     <div className="container-page max-w-md py-12">
-      <Seo title="Finish setting up" />
+      <Seo title="Finish setting up" noindex />
       <h1 className="text-2xl font-extrabold">Welcome, {user.firstName}</h1>
       <p className="mt-2 text-muted">
         Two quick details, both needed, so doctors can reach you about your visit.

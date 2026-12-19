@@ -22,7 +22,8 @@ import { authRouter } from './routes/auth';
 import { applicationsRouter, doctorAreaRouter } from './routes/doctor';
 import { meRouter } from './routes/me';
 import { notificationsRouter } from './routes/notifications';
-import { publicRouter } from './routes/public';
+import { publicDoctorFilter, publicRouter } from './routes/public';
+import { DoctorProfile, Specialty } from './models';
 import { resetDemoData } from './seed/seed';
 import { sweepAppointments } from './services/appointments';
 
@@ -114,6 +115,41 @@ export function createApp() {
   api.use('/v1/doctor/me', doctorAreaRouter());
   api.use('/v1/admin', adminRouter());
   api.use('/v1', publicRouter());
+
+  // Public pages for search engines. Vercel routes /sitemap.xml here (see vercel.json).
+  app.get('/sitemap.xml', async (req, res) => {
+    await connectDb();
+    const origin = `${env.isProduction ? 'https' : req.protocol}://${req.get('host')}`;
+    const [specialties, doctors] = await Promise.all([
+      Specialty.find().select('slug').lean(),
+      DoctorProfile.find(await publicDoctorFilter())
+        .select('slug')
+        .lean(),
+    ]);
+    const paths = [
+      ...[
+        '/',
+        '/doctors',
+        '/specialties',
+        '/symptoms',
+        '/for-doctors',
+        '/about',
+        '/faq',
+        '/contact',
+        '/privacy',
+        '/terms',
+      ],
+      ...specialties.map((s) => `/specialties/${s.slug}`),
+      ...doctors.map((d) => `/doctors/${d.slug}`),
+    ];
+    const urls = paths.map((p) => `  <url><loc>${origin}${p}</loc></url>`).join('\n');
+    res
+      .type('application/xml')
+      .set('Cache-Control', 'public, max-age=3600')
+      .send(
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+      );
+  });
 
   app.use('/api', api);
   // Unknown API paths get a JSON 404, never the web page.

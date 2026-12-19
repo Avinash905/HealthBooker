@@ -3,3 +3,5 @@ Allow: /
 Disallow: /app
 Disallow: /admin
 Disallow: /api
+
+Sitemap: https://healthbookerapp.vercel.app/sitemap.xml

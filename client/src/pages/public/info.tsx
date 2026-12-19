@@ -220,7 +220,7 @@ export function TermsPage() {
 export function NotFoundPage() {
   return (
     <div className="container-page py-16">
-      <Seo title="Page not found" />
+      <Seo title="Page not found" noindex />
       <h1 className="sr-only">Page not found</h1>
       <EmptyState
         art="search"

@@ -20,7 +20,10 @@ export default defineConfig(({ mode }) => {
       },
     ],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-    server: { port: 5173, proxy: { '/api': 'http://localhost:5000' } },
+    server: {
+      port: 5173,
+      proxy: { '/api': 'http://localhost:5000', '/sitemap.xml': 'http://localhost:5000' },
+    },
     build: { chunkSizeWarningLimit: 1600 },
     test: {
       environment: 'jsdom',
